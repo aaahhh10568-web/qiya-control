@@ -711,6 +711,15 @@
         <pre id="gasCodeBlock" class="bg-slate-900 text-emerald-300 p-4 rounded-xl text-xs overflow-x-auto text-left" dir="ltr">function doPost(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var payload = JSON.parse(e.postData.contents || '{}');
+  if (payload.action === 'save_qa' &amp;&amp; payload.qa) {
+    var aSheet = ss.getSheetByName('QuestionAssignments') || ss.insertSheet('QuestionAssignments');
+    if (aSheet.getLastRow() === 0) {
+      aSheet.appendRow(['Timestamp', 'QA_ID', 'Teacher', 'Subject', 'Grade', 'Date', 'DueDate', 'Notes', 'Principal', 'Term']);
+    }
+    var q = payload.qa;
+    aSheet.appendRow([new Date(), String(q.id), q.teacher, q.subject, q.grade, q.date, q.dueDate, q.notes || '', q.principal || '', q.term || '']);
+    return ContentService.createTextOutput(JSON.stringify({status: 'saved'})).setMimeType(ContentService.MimeType.JSON);
+  }
   if (payload.action === 'confirm_qa') {
     var rSheet = ss.getSheetByName('QuestionReceipts') || ss.insertSheet('QuestionReceipts');
     if (rSheet.getLastRow() === 0) {
@@ -728,10 +737,31 @@
 }
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
+  var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : '';
+  if (action === 'get_qa') {
+    var qaId = String((e &amp;&amp; e.parameter &amp;&amp; e.parameter.qaId) ? e.parameter.qaId : '');
+    var aSheet = ss.getSheetByName('QuestionAssignments');
+    if (!aSheet || aSheet.getLastRow() &lt; 2) {
+      return ContentService.createTextOutput(JSON.stringify({found: false})).setMimeType(ContentService.MimeType.JSON);
+    }
+    var aRows = aSheet.getRange(2, 1, aSheet.getLastRow() - 1, 10).getValues();
+    for (var i = aRows.length - 1; i &gt;= 0; i--) {
+      if (String(aRows[i][1]) === qaId) {
+        return ContentService.createTextOutput(JSON.stringify({
+          found: true,
+          qa: {
+            id: aRows[i][1], teacher: aRows[i][2], subject: aRows[i][3],
+            grade: aRows[i][4], date: aRows[i][5], dueDate: aRows[i][6],
+            notes: aRows[i][7], principal: aRows[i][8], term: aRows[i][9]
+          }
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({found: false})).setMimeType(ContentService.MimeType.JSON);
+  }
   if (action === 'get_qa_receipts') {
     var rSheet = ss.getSheetByName('QuestionReceipts');
-    if (!rSheet || rSheet.getLastRow() < 2) {
+    if (!rSheet || rSheet.getLastRow() &lt; 2) {
       return ContentService.createTextOutput(JSON.stringify({receipts: []})).setMimeType(ContentService.MimeType.JSON);
     }
     var rows = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 6).getValues();
@@ -741,7 +771,7 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify({receipts: receipts})).setMimeType(ContentService.MimeType.JSON);
   }
   var sheet = ss.getSheetByName('ControlLog');
-  if (!sheet || sheet.getLastRow() < 2) return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
+  if (!sheet || sheet.getLastRow() &lt; 2) return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
   var row = sheet.getRange(sheet.getLastRow(), 1, 1, 5).getValues()[0];
   return ContentService.createTextOutput(JSON.stringify({ timestamp: row[0], term: row[1], handoffs: JSON.parse(row[2]), envelopes: JSON.parse(row[3]) })).setMimeType(ContentService.MimeType.JSON);
 }</pre>
@@ -2482,7 +2512,7 @@ function doGet(e) {
         });
 
         tbody.querySelectorAll('.wa-qa-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             const id = Number(btn.getAttribute('data-id'));
             const item = state.questionAssignments.find(x => x.id === id);
             if (!item) return;
@@ -2500,21 +2530,37 @@ function doGet(e) {
               principal: item.principal || 'عبدالهادي ساعد الحارثي',
               term: state.term || '1448هـ'
             };
-            const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
-            let bin = '';
-            bytes.forEach(b => { bin += String.fromCharCode(b); });
-            const encodedData = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-            const gasUrl = (state.gasUrl || '').trim();
-            const receiptLink = `${basePortal}?mode=receipt&d=${encodeURIComponent(encodedData)}${gasUrl ? '&gas=' + encodeURIComponent(gasUrl) : ''}`;
+            const gasUrl = (state.gasUrl || (document.getElementById('gasUrlInput') ? document.getElementById('gasUrlInput').value : '') || '').trim();
+            let receiptLink = '';
+            if (gasUrl && gasUrl.startsWith('https://')) {
+              try {
+                await fetch(gasUrl, {
+                  method: 'POST',
+                  mode: 'no-cors',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'save_qa', qa: payloadObj })
+                });
+              } catch (err) {}
+              const m = gasUrl.match(/\/macros\/s\/([^/]+)\/exec/);
+              if (m && m[1]) {
+                receiptLink = `${basePortal}?r=${item.id}&s=${m[1]}`;
+              } else {
+                receiptLink = `${basePortal}?r=${item.id}&gas=${encodeURIComponent(gasUrl)}`;
+              }
+            } else {
+              const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+              let bin = '';
+              bytes.forEach(b => { bin += String.fromCharCode(b); });
+              const encodedData = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+              receiptLink = `${basePortal}?mode=receipt&d=${encodeURIComponent(encodedData)}`;
+            }
             const lines = [
               'السلام عليكم ورحمة الله وبركاته',
               `المكرم الأستاذ / ${item.teacher} حفظه الله`,
               '',
               'لديكم *محضر تكليف رسمي بإعداد أسئلة الاختبار* (ثانوية قيا - بنين).',
-              'للاطلاع على تفاصيل التكليف وتحميل المحضر بصيغة PDF، يرجى فتح الرابط التالي وتأكيد الاستلام:',
-              receiptLink,
-              '',
-              'ملاحظة: لن يفتح المحضر إلا بعد تأكيد الاستلام من الرابط.'
+              'للاطلاع على التكليف وتحميله بصيغة PDF يرجى فتح الرابط وتأكيد الاستلام:',
+              receiptLink
             ];
             const msg = lines.join('\n');
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -2526,9 +2572,11 @@ function doGet(e) {
               renderQuestionAssignments();
             }
             if (basePortal.startsWith('file:')) {
-              showToast('تنبيه: الرابط محلي — ليعمل على جوال المعلم الصق رابط المنظومة المستضاف في الحقل أعلاه');
+              showToast('تنبيه: افتح المنظومة من رابط GitHub أو احفظ الرابط المستضاف أولاً');
+            } else if (!gasUrl) {
+              showToast('تم فتح الواتس (لرابط أقصر فعّل رابط Apps Script في تبويب الربط السحابي)');
             } else {
-              showToast('تم فتح الواتس برابط الاستلام المحمي وتوثيقه');
+              showToast('تم حفظ التكليف سحابياً وتجهيز الرابط المختصر في الواتس');
             }
             const waNum = normalizePhoneForWa(item.phone || findTeacherPhone(item.teacher));
             const waUrl = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
@@ -3073,31 +3121,56 @@ ${principalApprovalHtml(item.principal)}
           </div>`;
       }
 
-      (function initReceiptPortalIfRequested() {
+      (async function initReceiptPortalIfRequested() {
         const params = new URLSearchParams(window.location.search);
-        if (params.get('mode') !== 'receipt') return;
-        const rawD = params.get('d');
-        if (!rawD) return;
-        let qaItem = null;
-        try {
-          let b64 = rawD.replace(/-/g, '+').replace(/_/g, '/');
-          while (b64.length % 4) b64 += '=';
-          const bin = atob(b64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          qaItem = JSON.parse(new TextDecoder().decode(bytes));
-        } catch (e) {
-          return;
-        }
-        if (!qaItem) return;
+        const shortId = params.get('r');
+        const shortScript = params.get('s');
+        const gasParam = shortScript
+          ? `https://script.google.com/macros/s/${shortScript}/exec`
+          : (params.get('gas') || state.gasUrl || '');
+        const isLegacy = params.get('mode') === 'receipt' && params.get('d');
+        if (!shortId && !isLegacy) return;
 
         document.querySelectorAll('body > header, body > main').forEach(el => el.classList.add('hidden'));
         const view = document.getElementById('teacherReceiptView');
         view.classList.remove('hidden');
+
+        let qaItem = null;
+        if (shortId && gasParam && gasParam.startsWith('https://')) {
+          document.getElementById('rcptTeacherName').textContent = 'جاري جلب بيانات التكليف...';
+          document.getElementById('rcptIssueDate').textContent = '...';
+          try {
+            const sep = gasParam.includes('?') ? '&' : '?';
+            const res = await fetch(`${gasParam}${sep}action=get_qa&qaId=${encodeURIComponent(shortId)}`);
+            const data = await res.json();
+            if (data && data.found && data.qa) {
+              qaItem = data.qa;
+            }
+          } catch (e) {}
+          if (!qaItem) {
+            qaItem = state.questionAssignments.find(x => String(x.id) === String(shortId)) || null;
+          }
+          if (!qaItem) {
+            document.getElementById('rcptTeacherName').textContent = 'تعذر العثور على بيانات التكليف — تأكد من نشر Apps Script بصلاحية Anyone';
+            return;
+          }
+        } else if (isLegacy) {
+          try {
+            let b64 = params.get('d').replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            qaItem = JSON.parse(new TextDecoder().decode(bytes));
+          } catch (e) {
+            return;
+          }
+        }
+        if (!qaItem) return;
+
         document.getElementById('rcptTeacherName').textContent = qaItem.teacher || '—';
         document.getElementById('rcptIssueDate').textContent = qaItem.date || '—';
 
-        const gasParam = params.get('gas') || '';
         document.getElementById('btnRejectQaReceipt').addEventListener('click', () => {
           document.getElementById('receiptRejectedNotice').classList.remove('hidden');
         });
