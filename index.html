@@ -1528,6 +1528,8 @@ function doGet(e) {
           grades: g.grades,
           count: g.count,
           done: Boolean(g.done),
+          reviewed: Boolean(g.reviewed),
+          noorEntered: Boolean(g.noorEntered),
           hasSignature: Boolean(g.signature || g.hasSignature)
         }));
         return {
@@ -1673,7 +1675,7 @@ function doGet(e) {
         document.getElementById('kpiTotalStudents').textContent = Math.max(OFFICIAL_TOTAL_STUDENTS, state.students.length);
         let doneCount = 0;
         const gList = Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : [];
-        const totalStages = (COMMITTEE_NAMES.length * HANDOFF_STAGES.length) + gList.length;
+        const totalStages = (COMMITTEE_NAMES.length * HANDOFF_STAGES.length) + (gList.length * 3);
         const perCommittee = COMMITTEE_NAMES.map(c => {
           let cDone = 0;
           HANDOFF_STAGES.forEach(st => {
@@ -1684,7 +1686,11 @@ function doGet(e) {
           });
           return cDone;
         });
-        gList.forEach(g => { if (g.done) doneCount++; });
+        gList.forEach(g => {
+          if (g.done) doneCount++;
+          if (g.reviewed) doneCount++;
+          if (g.noorEntered) doneCount++;
+        });
 
         const pct = totalStages > 0 ? Math.round((doneCount / totalStages) * 100) : 0;
         document.getElementById('kpiHandoffPct').textContent = pct + '%';
@@ -2332,11 +2338,24 @@ function doGet(e) {
             <td class="p-2.5 border border-slate-200 font-bold text-slate-900">${escapeHtml(item.teacher)}</td>
             <td class="p-2.5 border border-slate-200">${gradesBadges}</td>
             <td class="p-2.5 border border-slate-200 text-center font-bold text-slate-800">${escapeHtml(totalCount || '—')}</td>
-            <td class="p-2.5 border border-slate-200 text-center">
-              <button type="button" class="toggle-gg-btn px-3 py-1 rounded-full text-xs font-bold ${item.done ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 border border-amber-300'}" data-id="${item.id}">
-                ${item.done ? 'مكتمل ✓' : 'قيد التصحيح'}
-              </button>
-              ${item.time ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.time)}</div>` : ''}
+            <td class="p-2 border border-slate-200 text-center">
+              <div class="flex flex-col gap-1 items-center">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.noorEntered ? 'bg-emerald-600 text-white' : item.reviewed ? 'bg-sky-600 text-white' : item.done ? 'bg-teal-600 text-white' : 'bg-amber-100 text-amber-800 border border-amber-300'}">
+                  ${item.noorEntered ? 'تم الرصد بنظام نور ✓' : item.reviewed ? 'تمت المراجعة والتدقيق ✓' : item.done ? 'أُعيدت للكنترول ✓' : 'قيد التصحيح'}
+                </span>
+                <div class="flex flex-wrap justify-center gap-1">
+                  <button type="button" class="toggle-gg-stage px-2 py-0.5 rounded text-[11px] font-bold border transition ${item.done ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-emerald-50'}" data-id="${item.id}" data-stage="done">
+                    ${item.done ? '✓ ' : ''}أُعيدت للكنترول
+                  </button>
+                  <button type="button" class="toggle-gg-stage px-2 py-0.5 rounded text-[11px] font-bold border transition ${item.reviewed ? 'bg-sky-600 text-white border-sky-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-sky-50'}" data-id="${item.id}" data-stage="reviewed">
+                    ${item.reviewed ? '✓ ' : ''}المراجعة والتدقيق
+                  </button>
+                  <button type="button" class="toggle-gg-stage px-2 py-0.5 rounded text-[11px] font-bold border transition ${item.noorEntered ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-indigo-50'}" data-id="${item.id}" data-stage="noorEntered">
+                    ${item.noorEntered ? '✓ ' : ''}رصد نظام نور
+                  </button>
+                </div>
+                ${item.time ? `<div class="text-[10px] text-slate-500">${escapeHtml(item.time)}</div>` : ''}
+              </div>
             </td>
             <td class="p-2.5 border border-slate-200 text-center">
               ${item.signature ? `<img src="${item.signature}" alt="توقيع المصحح" class="h-8 mx-auto mb-1 border border-slate-200 rounded bg-white p-0.5" />` : ''}
@@ -2351,13 +2370,19 @@ function doGet(e) {
           tbody.appendChild(tr);
         });
 
-        tbody.querySelectorAll('.toggle-gg-btn').forEach(btn => {
+        tbody.querySelectorAll('.toggle-gg-stage').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = Number(btn.getAttribute('data-id'));
+            const stage = btn.getAttribute('data-stage');
             const it = state.gradeGradingHandoffs.find(x => x.id === id);
-            if (!it) return;
-            it.done = !it.done;
-            it.time = it.done ? new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : '';
+            if (!it || !stage) return;
+            it[stage] = !it[stage];
+            if (stage === 'reviewed' && it.reviewed && !it.done) it.done = true;
+            if (stage === 'noorEntered' && it.noorEntered) {
+              if (!it.done) it.done = true;
+              if (!it.reviewed) it.reviewed = true;
+            }
+            it.time = (it.done || it.reviewed || it.noorEntered) ? new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : '';
             saveState();
             renderGradeGrading();
             updateDashboard();
@@ -2457,7 +2482,7 @@ function doGet(e) {
                   <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">${escapeHtml(g.teacher)}</td>
                   <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(g.grades)}</td>
                   <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${escapeHtml(g.count || '—')}</td>
-                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${g.done ? 'مكتمل ✓ (' + escapeHtml(g.time) + ')' : 'قيد التصحيح'}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${[g.done ? 'أُعيدت للكنترول ✓' : '', g.reviewed ? 'تمت المراجعة والتدقيق ✓' : '', g.noorEntered ? 'تم الرصد بنظام نور ✓' : ''].filter(Boolean).join(' • ') || 'قيد التصحيح'}</td>
                   <td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">${g.signature ? `<img src="${g.signature}" style="height:26px;margin:auto;display:block;" />` : '................'}</td>
                 </tr>`).join('')}
               </tbody>
@@ -3292,15 +3317,40 @@ ${principalApprovalHtml(item.principal)}
             dispGGrid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-500 py-3">لم تُسلَّم أوراق للمصححين بعد</div>';
           } else {
             dispGGrid.innerHTML = gList.map(g => {
-              if (g.done) { doneStages++; gDone++; }
-              return `<div class="rounded-xl p-3 border ${g.done ? 'bg-emerald-950/60 border-emerald-500/60' : 'bg-slate-800/70 border-slate-700'} flex items-center justify-between gap-2">
-                <div>
-                  <div class="font-bold text-sm text-white">${escapeHtml(g.teacher)}</div>
-                  <div class="text-xs text-teal-300 mt-0.5">${escapeHtml(g.grades)} ${g.count ? `• ${escapeHtml(g.count)} ورقة` : ''}</div>
+              if (g.done) doneStages++;
+              if (g.reviewed) doneStages++;
+              if (g.noorEntered) doneStages++;
+              const allCompleted = Boolean(g.done && g.reviewed && g.noorEntered);
+              if (allCompleted) gDone++;
+              const statusText = g.noorEntered
+                ? 'تم الرصد بنظام نور ✓'
+                : g.reviewed
+                  ? 'تمت المراجعة والتدقيق ✓'
+                  : g.done
+                    ? 'أُعيدت للكنترول (تم التصحيح) ✓'
+                    : 'قيد التصحيح';
+              const statusCls = g.noorEntered
+                ? 'bg-emerald-500 text-slate-950'
+                : g.reviewed
+                  ? 'bg-sky-400 text-slate-950'
+                  : g.done
+                    ? 'bg-teal-400 text-slate-950'
+                    : 'bg-amber-400/20 text-amber-300 border border-amber-400/40';
+              return `<div class="rounded-xl p-2.5 border ${allCompleted ? 'bg-emerald-950/60 border-emerald-500/60' : 'bg-slate-800/70 border-slate-700'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-sm text-white">${escapeHtml(g.teacher)}</div>
+                    <div class="text-xs text-teal-300 mt-0.5">${escapeHtml(g.grades)} ${g.count ? `• ${escapeHtml(g.count)} ورقة` : ''}</div>
+                  </div>
+                  <div class="text-left shrink-0">
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusCls}">${statusText}</span>
+                    ${(g.signature || g.hasSignature) ? '<div class="text-[10px] text-emerald-300 mt-1">موقع بالاستلام ✓</div>' : ''}
+                  </div>
                 </div>
-                <div class="text-left shrink-0">
-                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${g.done ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'}">${g.done ? 'تم التصحيح ✓' : 'قيد التصحيح'}</span>
-                  ${(g.signature || g.hasSignature) ? '<div class="text-[10px] text-emerald-300 mt-1">موقع بالاستلام ✓</div>' : ''}
+                <div class="grid grid-cols-3 gap-1.5 text-[10px] font-bold text-center">
+                  <div class="px-1.5 py-1 rounded ${g.done ? 'bg-emerald-900/70 text-emerald-200 border border-emerald-600/50' : 'bg-slate-900/80 text-slate-400 border border-slate-700'}">${g.done ? '✓ ' : ''}تم التصحيح والإعادة</div>
+                  <div class="px-1.5 py-1 rounded ${g.reviewed ? 'bg-sky-900/70 text-sky-200 border border-sky-600/50' : 'bg-slate-900/80 text-slate-400 border border-slate-700'}">${g.reviewed ? '✓ ' : ''}المراجعة والتدقيق</div>
+                  <div class="px-1.5 py-1 rounded ${g.noorEntered ? 'bg-indigo-900/70 text-indigo-200 border border-indigo-500/50' : 'bg-slate-900/80 text-slate-400 border border-slate-700'}">${g.noorEntered ? '✓ ' : ''}رصد نظام نور</div>
                 </div>
               </div>`;
             }).join('');
@@ -3309,7 +3359,7 @@ ${principalApprovalHtml(item.principal)}
         const dispGSum = document.getElementById('dispGradingSummary');
         if (dispGSum) dispGSum.textContent = `${gDone} / ${gList.length} مكتمل`;
 
-        const overallTotal = totalStages + gList.length;
+        const overallTotal = totalStages + (gList.length * 3);
         document.getElementById('dispKpiStudents').textContent = Math.max(OFFICIAL_TOTAL_STUDENTS, state.students.length);
         document.getElementById('dispKpiPct').textContent = (overallTotal > 0 ? Math.round((doneStages / overallTotal) * 100) : 0) + '%';
         document.getElementById('dispKpiDoneCom').textContent = `${completedCommittees} / ${COMMITTEE_NAMES.length}`;
