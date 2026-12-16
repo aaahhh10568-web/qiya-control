@@ -296,34 +296,60 @@
         </div>
 
         <form id="gradeGradingForm" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المعلم المصحح</label>
               <input id="ggTeacher" list="qaTeachersDatalist" required placeholder="اختر أو اكتب اسم المعلم المصحح" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">عدد الأوراق المسلمة</label>
-              <input id="ggCount" type="number" min="0" placeholder="مثال: 74" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
-            </div>
-            <div class="flex items-end">
               <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-2 px-4 rounded-lg text-sm">
-                إضافة للتصحيح
+                حفظ وتوقيع المصحح
               </button>
             </div>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1.5">الصفوف / الشعب المسلمة للمصحح (اختر صفاً كاملاً أو شعباً محددة)</label>
-            <div class="flex flex-wrap gap-2 text-xs">
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث كامل" /><span>1ث كامل</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 1" /><span>1ث / 1</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 2" /><span>1ث / 2</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث كامل" /><span>2ث كامل</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 1" /><span>2ث / 1</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 2" /><span>2ث / 2</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث كامل" /><span>3ث كامل</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 1" /><span>3ث / 1</span></label>
-              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 2" /><span>3ث / 2</span></label>
-              <input id="ggCustomGrade" type="text" placeholder="أو صف/شعبة أخرى..." class="flex-1 min-w-[120px] border border-slate-200 rounded-md px-2.5 py-1 text-xs bg-white" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">الصفوف / الشعب وعدد الأوراق لكل صف (اختر الصفوف وأدخل عدد الأوراق لكل منها)</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث كامل" /><span>1ث كامل</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 1" /><span>1ث / 1</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 2" /><span>1ث / 2</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث كامل" /><span>2ث كامل</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 1" /><span>2ث / 1</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 2" /><span>2ث / 2</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث كامل" /><span>3ث كامل</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 1" /><span>3ث / 1</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer">
+                <span class="inline-flex items-center gap-1.5"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 2" /><span>3ث / 2</span></span>
+                <input type="number" min="0" placeholder="عدد" class="gg-grade-cnt w-14 border border-slate-200 rounded px-1.5 py-0.5 text-center text-xs bg-slate-50" />
+              </label>
+              <div class="flex items-center gap-1 bg-white border border-slate-200 px-2 py-1 rounded-lg">
+                <input id="ggCustomGrade" type="text" placeholder="صف آخر..." class="w-full min-w-0 text-xs outline-none" />
+                <input id="ggCustomCount" type="number" min="0" placeholder="عدد" class="w-12 border border-slate-200 rounded px-1 py-0.5 text-center text-xs bg-slate-50" />
+              </div>
             </div>
           </div>
         </form>
@@ -334,7 +360,7 @@
               <tr class="bg-slate-800 text-white">
                 <th class="p-2.5 border border-slate-700 text-right">المعلم المصحح</th>
                 <th class="p-2.5 border border-slate-700 text-right">الصفوف / الشعب</th>
-                <th class="p-2.5 border border-slate-700 text-center w-24">عدد الأوراق</th>
+                <th class="p-2.5 border border-slate-700 text-center w-24">إجمالي الأوراق</th>
                 <th class="p-2.5 border border-slate-700 text-center">حالة التصحيح والمراجعة</th>
                 <th class="p-2.5 border border-slate-700 text-center">توقيع المصحح بالاستلام</th>
                 <th class="p-2.5 border border-slate-700 text-center w-20">حذف</th>
@@ -2120,37 +2146,77 @@ function doGet(e) {
         document.getElementById('graderSignatureModal').classList.remove('hidden');
       }
 
+      // تفعيل التحديد التلقائي عند كتابة عدد الأوراق لأي صف
+      document.querySelectorAll('#gradeGradingForm .gg-grade-cnt').forEach(cntInput => {
+        cntInput.addEventListener('input', () => {
+          const chk = cntInput.closest('label').querySelector('.gg-grade-chk');
+          if (chk && cntInput.value.trim() !== '') chk.checked = true;
+        });
+      });
+
       document.getElementById('gradeGradingForm').addEventListener('submit', e => {
         e.preventDefault();
         const teacher = document.getElementById('ggTeacher').value.trim();
-        const count = document.getElementById('ggCount').value.trim();
-        const grades = Array.from(document.querySelectorAll('.gg-grade-chk:checked')).map(ch => ch.value);
+        const entries = [];
+        document.querySelectorAll('#gradeGradingForm .gg-grade-chk:checked').forEach(chk => {
+          const cntEl = chk.closest('label').querySelector('.gg-grade-cnt');
+          const cVal = cntEl ? Number(cntEl.value) || 0 : 0;
+          entries.push({ grade: chk.value, count: cVal });
+        });
         const customG = document.getElementById('ggCustomGrade').value.trim();
-        if (customG) grades.push(customG);
-        if (!teacher || grades.length === 0) {
+        if (customG) {
+          const customC = Number(document.getElementById('ggCustomCount').value) || 0;
+          entries.push({ grade: customG, count: customC });
+        }
+        if (!teacher || entries.length === 0) {
           showToast('يرجى إدخال اسم المعلم المصحح واختيار صف أو شعبة واحدة على الأقل');
           return;
         }
         if (!Array.isArray(state.gradeGradingHandoffs)) state.gradeGradingHandoffs = [];
-        const newId = Date.now();
-        state.gradeGradingHandoffs.unshift({
-          id: newId,
-          teacher,
-          grades: grades.join('، '),
-          count,
-          done: false,
-          time: '',
-          signature: '',
-          signedAt: ''
-        });
+
+        // دمج الصفوف للمعلم نفسه في صف واحد وتوقيع واحد
+        let existing = state.gradeGradingHandoffs.find(x => x.teacher.trim() === teacher);
+        if (existing) {
+          const curEntries = Array.isArray(existing.entries) ? existing.entries.slice() : [{ grade: existing.grades, count: Number(existing.count) || 0 }];
+          entries.forEach(ne => {
+            const idx = curEntries.findIndex(ce => ce.grade === ne.grade);
+            if (idx >= 0) curEntries[idx].count = ne.count;
+            else curEntries.push(ne);
+          });
+          existing.entries = curEntries;
+          existing.grades = curEntries.map(x => x.count > 0 ? `${x.grade} (${x.count})` : x.grade).join('، ');
+          existing.count = curEntries.reduce((s, x) => s + (Number(x.count) || 0), 0);
+        } else {
+          const newId = Date.now();
+          const gradesStr = entries.map(x => x.count > 0 ? `${x.grade} (${x.count})` : x.grade).join('، ');
+          const totalCnt = entries.reduce((s, x) => s + (Number(x.count) || 0), 0);
+          existing = {
+            id: newId,
+            teacher,
+            entries,
+            grades: gradesStr,
+            count: totalCnt,
+            done: false,
+            time: '',
+            signature: '',
+            signedAt: ''
+          };
+          state.gradeGradingHandoffs.unshift(existing);
+        }
+
         saveState();
         renderGradeGrading();
         updateDashboard();
         document.getElementById('ggTeacher').value = '';
-        document.getElementById('ggCount').value = '';
         document.getElementById('ggCustomGrade').value = '';
-        document.querySelectorAll('.gg-grade-chk').forEach(ch => { ch.checked = false; });
-        openGraderSigModal(newId);
+        document.getElementById('ggCustomCount').value = '';
+        document.querySelectorAll('#gradeGradingForm .gg-grade-chk').forEach(ch => { ch.checked = false; });
+        document.querySelectorAll('#gradeGradingForm .gg-grade-cnt').forEach(cn => { cn.value = ''; });
+        if (!existing.signature) {
+          openGraderSigModal(existing.id);
+        } else {
+          showToast('تم تحديث صفوف المعلم المصحح في نفس الصف');
+        }
       });
 
       function renderGradeGrading() {
@@ -2164,12 +2230,20 @@ function doGet(e) {
           return;
         }
         list.forEach(item => {
+          const entries = Array.isArray(item.entries) ? item.entries : [];
+          const gradesBadges = entries.length
+            ? `<div class="flex flex-wrap gap-1.5">${entries.map(en => `<span class="inline-flex items-center gap-1 bg-teal-50 border border-teal-200 text-teal-900 px-2 py-0.5 rounded-md text-xs font-semibold">${escapeHtml(en.grade)}${en.count ? ` <strong class="text-teal-700">(${escapeHtml(en.count)})</strong>` : ''}</span>`).join('')}</div>`
+            : `<span class="font-semibold text-teal-800">${escapeHtml(item.grades)}</span>`;
+          const totalCount = entries.length
+            ? entries.reduce((s, en) => s + (Number(en.count) || 0), 0)
+            : (item.count || '—');
+
           const tr = document.createElement('tr');
           tr.className = item.done ? 'bg-emerald-50/40' : '';
           tr.innerHTML = `
             <td class="p-2.5 border border-slate-200 font-bold text-slate-900">${escapeHtml(item.teacher)}</td>
-            <td class="p-2.5 border border-slate-200 font-semibold text-teal-800">${escapeHtml(item.grades)}</td>
-            <td class="p-2.5 border border-slate-200 text-center font-bold">${escapeHtml(item.count || '—')}</td>
+            <td class="p-2.5 border border-slate-200">${gradesBadges}</td>
+            <td class="p-2.5 border border-slate-200 text-center font-bold text-slate-800">${escapeHtml(totalCount || '—')}</td>
             <td class="p-2.5 border border-slate-200 text-center">
               <button type="button" class="toggle-gg-btn px-3 py-1 rounded-full text-xs font-bold ${item.done ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 border border-amber-300'}" data-id="${item.id}">
                 ${item.done ? 'مكتمل ✓' : 'قيد التصحيح'}
