@@ -264,6 +264,40 @@
             </div>
           </div>
         </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-3 pt-3 border-t border-slate-200 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">الفترة الاختبارية</label>
+            <select id="examPeriodSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-semibold">
+              <option value="الفترة الأولى">الفترة الأولى</option>
+              <option value="الفترة الثانية">الفترة الثانية</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">دخول الطلاب للجان</label>
+            <input id="examEntryTime" type="time" value="07:15" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" dir="ltr" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">بداية الاختبار</label>
+            <input id="examStartTime" type="time" value="07:30" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" dir="ltr" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">مدة اختبار المادة</label>
+            <div class="flex gap-1.5">
+              <select id="examDurationSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm bg-white">
+                <option value="90">ساعة ونصف (90 د)</option>
+                <option value="120" selected>ساعتان (120 د)</option>
+                <option value="150">ساعتان ونصف (150 د)</option>
+                <option value="180">3 ساعات (180 د)</option>
+                <option value="custom">مدة مخصصة...</option>
+              </select>
+              <input id="examCustomMinutes" type="number" min="15" max="300" placeholder="دقيقة" class="hidden w-20 border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white" />
+            </div>
+          </div>
+          <div class="bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 text-xs text-teal-900">
+            <div class="font-bold">توقيت الجرس التلقائي:</div>
+            <div id="examSchedulePreview" class="mt-0.5 text-[11px] font-semibold text-teal-700">منتصف الوقت: 08:30 ص | النهاية: 09:30 ص</div>
+          </div>
+        </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm border-collapse">
@@ -920,12 +954,40 @@ function doGet(e) {
             <span class="text-teal-200/80">تحديث: <strong id="dispLastSync" class="text-emerald-300">—</strong></span>
           </div>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnToggleAudioAlerts" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition">
+            <span>تفعيل الصوت 🔇</span>
+          </button>
+          <button type="button" id="btnTestAudioBell" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
+            تجربة الجرس 🔔
+          </button>
           <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>مباشر</span>
           </div>
-          <div id="dispClock" class="text-lg lg:text-2xl font-extrabold text-amber-300" dir="ltr">--:--</div>
+          <div id="dispClock" class="text-lg lg:text-2xl font-extrabold text-amber-300 mr-1" dir="ltr">--:--</div>
+        </div>
+      </div>
+
+      <!-- شريط التوقيت والعد التنازلي والتنبيه الصوتي -->
+      <div id="dispAlertBanner" class="hidden bg-gradient-to-l from-amber-500 via-amber-400 to-yellow-400 text-slate-950 rounded-xl px-4 py-2.5 shadow-xl border-2 border-white flex items-center justify-between gap-3 animate-pulse">
+        <div class="flex items-center gap-2.5 font-extrabold text-base lg:text-lg">
+          <span class="text-2xl">🔔</span>
+          <span id="dispAlertText">تنبيه الاختبار</span>
+        </div>
+        <button type="button" id="btnDismissAlert" class="bg-slate-950/20 hover:bg-slate-950/35 text-slate-950 text-xs font-bold px-3 py-1 rounded-lg">إخفاء</button>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="px-2.5 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/40 text-teal-200 font-bold" id="dispPeriodBadge">الفترة الأولى</span>
+          <span><span class="text-slate-400">دخول اللجان:</span> <strong id="dispEntryTime" class="text-white">07:15 ص</strong></span>
+          <span><span class="text-slate-400">بداية الاختبار:</span> <strong id="dispStartTime" class="text-emerald-300">07:30 ص</strong></span>
+          <span><span class="text-slate-400">نهاية منتصف الوقت:</span> <strong id="dispHalfTime" class="text-amber-300">08:30 ص</strong></span>
+          <span><span class="text-slate-400">نهاية الاختبار:</span> <strong id="dispEndTime" class="text-sky-300">09:30 ص</strong></span>
+        </div>
+        <div id="dispCountdownBox" class="px-3 py-1 rounded-lg bg-slate-800 border border-amber-400/40 text-amber-300 font-extrabold text-xs lg:text-sm">
+          جاري حساب التوقيت...
         </div>
       </div>
 
@@ -1513,6 +1575,10 @@ function doGet(e) {
             day: document.getElementById('handoffDay') ? document.getElementById('handoffDay').value : '',
             date: document.getElementById('handoffDate') ? document.getElementById('handoffDate').value : '',
             subject: document.getElementById('handoffSubject') ? document.getElementById('handoffSubject').value : '',
+            period: document.getElementById('examPeriodSelect') ? document.getElementById('examPeriodSelect').value : 'الفترة الأولى',
+            entryTime: document.getElementById('examEntryTime') ? document.getElementById('examEntryTime').value : '07:15',
+            startTime: document.getElementById('examStartTime') ? document.getElementById('examStartTime').value : '07:30',
+            durationMinutes: getSelectedExamDuration(),
             updatedAt: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -3277,10 +3343,80 @@ ${principalApprovalHtml(item.principal)}
         reader.readAsText(file);
       });
 
-      ['handoffDay', 'handoffDate', 'handoffSubject'].forEach(id => {
+      ['handoffDay', 'handoffDate', 'handoffSubject', 'examEntryTime', 'examStartTime', 'examCustomMinutes'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('input', saveState);
+        if (el) el.addEventListener('input', () => {
+          updateExamSchedulePreview();
+          saveState();
+        });
       });
+
+      const pSelEl = document.getElementById('examPeriodSelect');
+      if (pSelEl) {
+        pSelEl.addEventListener('change', () => {
+          const eEl = document.getElementById('examEntryTime');
+          const sEl = document.getElementById('examStartTime');
+          if (pSelEl.value === 'الفترة الثانية') {
+            if (eEl) eEl.value = '10:00';
+            if (sEl) sEl.value = '10:15';
+          } else {
+            if (eEl) eEl.value = '07:15';
+            if (sEl) sEl.value = '07:30';
+          }
+          updateExamSchedulePreview();
+          saveState();
+        });
+      }
+
+      const dSelEl = document.getElementById('examDurationSelect');
+      if (dSelEl) {
+        dSelEl.addEventListener('change', () => {
+          const cust = document.getElementById('examCustomMinutes');
+          if (cust) cust.classList.toggle('hidden', dSelEl.value !== 'custom');
+          updateExamSchedulePreview();
+          saveState();
+        });
+      }
+
+      const btnToggleAudio = document.getElementById('btnToggleAudioAlerts');
+      if (btnToggleAudio) {
+        btnToggleAudio.addEventListener('click', () => {
+          audioAlertsEnabled = !audioAlertsEnabled;
+          if (audioAlertsEnabled) {
+            ensureAudioCtx();
+            playSchoolChime('entry');
+            btnToggleAudio.innerHTML = '<span>الصوت مفعّل 🔊</span>';
+            btnToggleAudio.classList.remove('bg-amber-400', 'hover:bg-amber-300', 'text-slate-950');
+            btnToggleAudio.classList.add('bg-emerald-500', 'hover:bg-emerald-400', 'text-slate-950');
+          } else {
+            btnToggleAudio.innerHTML = '<span>تفعيل الصوت 🔇</span>';
+            btnToggleAudio.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
+            btnToggleAudio.classList.add('bg-amber-400', 'hover:bg-amber-300', 'text-slate-950');
+          }
+        });
+      }
+
+      const btnTestBell = document.getElementById('btnTestAudioBell');
+      if (btnTestBell) {
+        btnTestBell.addEventListener('click', () => {
+          audioAlertsEnabled = true;
+          ensureAudioCtx();
+          if (btnToggleAudio) {
+            btnToggleAudio.innerHTML = '<span>الصوت مفعّل 🔊</span>';
+            btnToggleAudio.classList.remove('bg-amber-400', 'hover:bg-amber-300');
+            btnToggleAudio.classList.add('bg-emerald-500', 'hover:bg-emerald-400', 'text-slate-950');
+          }
+          triggerDisplayAlert('تجربة الجرس الصوتي — الصوت يعمل بنجاح ✓', 'start', 'تجربة الجرس الصوتي لشاشة العرض');
+        });
+      }
+
+      const btnDismissAlert = document.getElementById('btnDismissAlert');
+      if (btnDismissAlert) {
+        btnDismissAlert.addEventListener('click', () => {
+          const b = document.getElementById('dispAlertBanner');
+          if (b) b.classList.add('hidden');
+        });
+      }
 
       let isDisplayMode = false;
       let displayClockTimer = null;
@@ -3387,6 +3523,209 @@ ${principalApprovalHtml(item.principal)}
         document.getElementById('dispKpiEnv').textContent = (typeof state.envelopesCount === 'number' && isDisplayMode && activeDisplayGasUrl) ? state.envelopesCount : (Array.isArray(state.envelopes) ? state.envelopes.length : 0);
       }
 
+      function getSelectedExamDuration() {
+        const sel = document.getElementById('examDurationSelect');
+        const cust = document.getElementById('examCustomMinutes');
+        if (!sel) return 120;
+        if (sel.value === 'custom') {
+          return Math.max(15, Number(cust ? cust.value : 120) || 120);
+        }
+        return Number(sel.value) || 120;
+      }
+
+      function parseHmToMinutes(hm) {
+        const parts = String(hm || '07:30').split(':');
+        return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+      }
+
+      function formatMinutesAr(totalMin) {
+        const mNorm = ((totalMin % 1440) + 1440) % 1440;
+        let h = Math.floor(mNorm / 60);
+        const m = mNorm % 60;
+        const suffix = h >= 12 ? 'م' : 'ص';
+        const h12 = h % 12 === 0 ? 12 : h % 12;
+        return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${suffix}`;
+      }
+
+      function updateExamSchedulePreview() {
+        const startEl = document.getElementById('examStartTime');
+        const prevEl = document.getElementById('examSchedulePreview');
+        if (!startEl || !prevEl) return;
+        const startMin = parseHmToMinutes(startEl.value || '07:30');
+        const dur = getSelectedExamDuration();
+        const halfMin = startMin + Math.round(dur / 2);
+        const endMin = startMin + dur;
+        prevEl.textContent = `منتصف الوقت: ${formatMinutesAr(halfMin)} | النهاية: ${formatMinutesAr(endMin)}`;
+      }
+
+      function restoreExamTimingInputs() {
+        const m = state.handoffMeta || {};
+        const pSel = document.getElementById('examPeriodSelect');
+        const eEl = document.getElementById('examEntryTime');
+        const sEl = document.getElementById('examStartTime');
+        const dSel = document.getElementById('examDurationSelect');
+        const cEl = document.getElementById('examCustomMinutes');
+        if (pSel && m.period) pSel.value = m.period;
+        if (eEl && m.entryTime) eEl.value = m.entryTime;
+        if (sEl && m.startTime) sEl.value = m.startTime;
+        if (dSel && m.durationMinutes) {
+          const valStr = String(m.durationMinutes);
+          if (['90', '120', '150', '180'].includes(valStr)) {
+            dSel.value = valStr;
+            if (cEl) cEl.classList.add('hidden');
+          } else {
+            dSel.value = 'custom';
+            if (cEl) {
+              cEl.classList.remove('hidden');
+              cEl.value = valStr;
+            }
+          }
+        }
+        updateExamSchedulePreview();
+      }
+
+      // محرك الجرس الصوتي المدرسي (Web Audio API + نداء صوتي)
+      let audioCtx = null;
+      let audioAlertsEnabled = false;
+      const firedAlertsToday = new Set();
+      let alertBannerHideTimer = null;
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playSchoolChime(pattern = 'bell') {
+        try {
+          const ctx = ensureAudioCtx();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const notes = pattern === 'entry'
+            ? [523.25, 659.25, 783.99]
+            : pattern === 'start'
+              ? [659.25, 783.99, 1046.5]
+              : pattern === 'half'
+                ? [783.99, 659.25, 783.99, 1046.5]
+                : [880, 783.99, 659.25, 523.25];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.24);
+            gain.gain.setValueAtTime(0.001, now + i * 0.24);
+            gain.gain.exponentialRampToValueAtTime(0.45, now + i * 0.24 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.24 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.24);
+            osc.stop(now + i * 0.24 + 0.58);
+          });
+        } catch (e) {}
+      }
+
+      function speakAlertArabic(text) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ar-SA';
+          u.rate = 0.95;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+
+      function triggerDisplayAlert(message, pattern = 'bell', spokenText = '') {
+        const banner = document.getElementById('dispAlertBanner');
+        const txt = document.getElementById('dispAlertText');
+        if (banner && txt) {
+          txt.textContent = message;
+          banner.classList.remove('hidden');
+          if (alertBannerHideTimer) clearTimeout(alertBannerHideTimer);
+          alertBannerHideTimer = setTimeout(() => banner.classList.add('hidden'), 28000);
+        }
+        if (audioAlertsEnabled) {
+          playSchoolChime(pattern);
+          if (spokenText) {
+            setTimeout(() => speakAlertArabic(spokenText), 1100);
+          }
+        }
+      }
+
+      function formatCountdownSec(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function updateDisplayTimingAndAlerts() {
+        if (!isDisplayMode) return;
+        const meta = state.handoffMeta || {};
+        const period = meta.period || 'الفترة الأولى';
+        const entryStr = meta.entryTime || (period === 'الفترة الثانية' ? '10:00' : '07:15');
+        const startStr = meta.startTime || (period === 'الفترة الثانية' ? '10:15' : '07:30');
+        const dur = Number(meta.durationMinutes) || 120;
+
+        const entryMin = parseHmToMinutes(entryStr);
+        const startMin = parseHmToMinutes(startStr);
+        const halfMin = startMin + Math.round(dur / 2);
+        const endMin = startMin + dur;
+
+        const pBadge = document.getElementById('dispPeriodBadge');
+        if (pBadge) pBadge.textContent = period;
+        const elEntry = document.getElementById('dispEntryTime');
+        if (elEntry) elEntry.textContent = formatMinutesAr(entryMin);
+        const elStart = document.getElementById('dispStartTime');
+        if (elStart) elStart.textContent = formatMinutesAr(startMin);
+        const elHalf = document.getElementById('dispHalfTime');
+        if (elHalf) elHalf.textContent = formatMinutesAr(halfMin);
+        const elEnd = document.getElementById('dispEndTime');
+        if (elEnd) elEnd.textContent = formatMinutesAr(endMin);
+
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${period}`;
+        const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+        const entrySec = entryMin * 60;
+        const startSec = startMin * 60;
+        const halfSec = halfMin * 60;
+        const endSec = endMin * 60;
+
+        const cdBox = document.getElementById('dispCountdownBox');
+        if (cdBox) {
+          if (nowSec < entrySec) {
+            cdBox.textContent = `المتبقي لدخول اللجان: ${formatCountdownSec(entrySec - nowSec)}`;
+          } else if (nowSec < startSec) {
+            cdBox.textContent = `دخول اللجان الآن • بداية الاختبار خلال: ${formatCountdownSec(startSec - nowSec)}`;
+          } else if (nowSec < halfSec) {
+            cdBox.textContent = `المتبقي لنهاية منتصف الوقت: ${formatCountdownSec(halfSec - nowSec)}`;
+          } else if (nowSec < endSec) {
+            cdBox.textContent = `انتهى منتصف الوقت • المتبقي للنهاية: ${formatCountdownSec(endSec - nowSec)}`;
+          } else {
+            cdBox.textContent = 'انتهى وقت الاختبار ✓';
+          }
+        }
+
+        const checkFire = (tag, targetSec, msg, pattern, spoken) => {
+          const key = `${todayKey}-${tag}-${targetSec}`;
+          if (nowSec >= targetSec && nowSec <= targetSec + 5 && !firedAlertsToday.has(key)) {
+            firedAlertsToday.add(key);
+            triggerDisplayAlert(msg, pattern, spoken);
+          }
+        };
+        checkFire('entry', entrySec, `بداية دخول الطلاب للجان الاختبارية (${period})`, 'entry', 'تنبيه: بداية دخول الطلاب للجان الاختبارية');
+        checkFire('start', startSec, `بداية اختبار ${period} — بالتوفيق لجميع الطلاب`, 'start', `تنبيه: بداية اختبار ${period}`);
+        checkFire('half', halfSec, `انتهى منتصف وقت اختبار ${period} (${meta.subject || 'المادة الحالية'})`, 'half', 'تنبيه: انتهى منتصف وقت الاختبار');
+        checkFire('end', endSec, `انتهى وقت اختبار ${period} — تُجمع أوراق الإجابة`, 'end', 'تنبيه: انتهى وقت الاختبار');
+      }
+
       let displayCloudTimer = null;
       let activeDisplayGasUrl = '';
 
@@ -3431,6 +3770,7 @@ ${principalApprovalHtml(item.principal)}
         if (displayClockTimer) clearInterval(displayClockTimer);
         const updateClock = () => {
           document.getElementById('dispClock').textContent = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          updateDisplayTimingAndAlerts();
         };
         updateClock();
         displayClockTimer = setInterval(updateClock, 1000);
@@ -3695,6 +4035,7 @@ ${principalApprovalHtml(item.principal)}
       }
 
       function initAll() {
+        restoreExamTimingInputs();
         renderHandoffs();
         renderEnvelopes();
         populateStudentDatalist();
