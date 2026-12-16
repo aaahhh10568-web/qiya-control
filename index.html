@@ -300,10 +300,14 @@
         </div>
 
         <form id="gradeGradingForm" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المعلم المصحح</label>
               <input id="ggTeacher" list="qaTeachersDatalist" required placeholder="اختر أو اكتب اسم المعلم المصحح" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">المادة (اختياري)</label>
+              <input id="ggSubject" placeholder="تلقائي من المادة الحالية" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
             </div>
             <div>
               <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-2 px-4 rounded-lg text-sm">
@@ -965,8 +969,13 @@ function doGet(e) {
       </div>
     </div>
 
-    <div class="max-w-[1600px] w-full mx-auto flex items-center justify-between text-[11px] text-slate-500 pt-1.5 border-t border-slate-800">
+    <div class="max-w-[1600px] w-full mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1.5 border-t border-slate-800">
       <span>ثانوية قيا (بنين - نظام المسارات) • الرقم الوزاري S-M3929647 • اضغط F11 لملء الشاشة</span>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-l from-teal-900/80 to-emerald-900/80 border border-teal-500/40 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        <span class="text-teal-200 font-semibold">برمجة وتصميم :</span>
+        <span class="text-amber-300 font-extrabold tracking-wide">أ.عادل الجعيد</span>
+      </div>
       <button type="button" id="btnExitDisplayMode" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-lg">العودة لوضع الإدارة</button>
     </div>
   </section>
@@ -1525,6 +1534,7 @@ function doGet(e) {
         const compactGradings = (Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : []).map(g => ({
           id: g.id,
           teacher: g.teacher,
+          subject: g.subject || (state.handoffMeta && state.handoffMeta.subject) || (document.getElementById('handoffSubject') ? document.getElementById('handoffSubject').value.trim() : ''),
           grades: g.grades,
           count: g.count,
           done: Boolean(g.done),
@@ -2251,6 +2261,8 @@ function doGet(e) {
       document.getElementById('gradeGradingForm').addEventListener('submit', e => {
         e.preventDefault();
         const teacher = document.getElementById('ggTeacher').value.trim();
+        const ggSubjInput = document.getElementById('ggSubject') ? document.getElementById('ggSubject').value.trim() : '';
+        const subjVal = ggSubjInput || (document.getElementById('handoffSubject') ? document.getElementById('handoffSubject').value.trim() : '') || (state.handoffMeta && state.handoffMeta.subject ? state.handoffMeta.subject : '');
         const entries = [];
         document.querySelectorAll('#gradeGradingForm .gg-grade-chk:checked').forEach(chk => {
           const cntEl = chk.closest('label').querySelector('.gg-grade-cnt');
@@ -2278,6 +2290,7 @@ function doGet(e) {
             else curEntries.push(ne);
           });
           existing.entries = curEntries;
+          if (subjVal) existing.subject = subjVal;
           existing.grades = curEntries.map(x => x.count > 0 ? `${x.grade} (${x.count})` : x.grade).join('، ');
           existing.count = curEntries.reduce((s, x) => s + (Number(x.count) || 0), 0);
         } else {
@@ -2287,6 +2300,7 @@ function doGet(e) {
           existing = {
             id: newId,
             teacher,
+            subject: subjVal,
             entries,
             grades: gradesStr,
             count: totalCnt,
@@ -2302,6 +2316,7 @@ function doGet(e) {
         renderGradeGrading();
         updateDashboard();
         document.getElementById('ggTeacher').value = '';
+        if (document.getElementById('ggSubject')) document.getElementById('ggSubject').value = '';
         document.getElementById('ggCustomGrade').value = '';
         document.getElementById('ggCustomCount').value = '';
         document.querySelectorAll('#gradeGradingForm .gg-grade-chk').forEach(ch => { ch.checked = false; });
@@ -2335,7 +2350,10 @@ function doGet(e) {
           const tr = document.createElement('tr');
           tr.className = item.done ? 'bg-emerald-50/40' : '';
           tr.innerHTML = `
-            <td class="p-2.5 border border-slate-200 font-bold text-slate-900">${escapeHtml(item.teacher)}</td>
+            <td class="p-2.5 border border-slate-200">
+              <div class="font-bold text-slate-900">${escapeHtml(item.teacher)}</div>
+              ${(item.subject || (state.handoffMeta && state.handoffMeta.subject)) ? `<span class="inline-block mt-1 text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded">${escapeHtml(item.subject || state.handoffMeta.subject)}</span>` : ''}
+            </td>
             <td class="p-2.5 border border-slate-200">${gradesBadges}</td>
             <td class="p-2.5 border border-slate-200 text-center font-bold text-slate-800">${escapeHtml(totalCount || '—')}</td>
             <td class="p-2 border border-slate-200 text-center">
@@ -3339,8 +3357,11 @@ ${principalApprovalHtml(item.principal)}
               return `<div class="rounded-xl p-2.5 border ${allCompleted ? 'bg-emerald-950/60 border-emerald-500/60' : 'bg-slate-800/70 border-slate-700'} space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <div class="font-bold text-sm text-white">${escapeHtml(g.teacher)}</div>
-                    <div class="text-xs text-teal-300 mt-0.5">${escapeHtml(g.grades)} ${g.count ? `• ${escapeHtml(g.count)} ورقة` : ''}</div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-extrabold text-sm lg:text-base text-white">${escapeHtml(g.teacher)}</span>
+                      ${(g.subject || meta.subject) ? `<span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 border border-amber-400/50 shadow-sm">${escapeHtml(g.subject || meta.subject)}</span>` : ''}
+                    </div>
+                    <div class="text-xs text-teal-300 mt-1">${escapeHtml(g.grades)} ${g.count ? `• ${escapeHtml(g.count)} ورقة` : ''}</div>
                   </div>
                   <div class="text-left shrink-0">
                     <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusCls}">${statusText}</span>
