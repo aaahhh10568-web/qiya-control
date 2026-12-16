@@ -967,11 +967,8 @@ function doGet(e) {
           <button type="button" id="btnToggleAudioAlerts" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition">
             <span>تفعيل الصوت 🔇</span>
           </button>
-          <button type="button" id="btnToggleSpeechMode" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition" title="تشغيل أو إيقاف النداء الصوتي مع نغمة المطار">
+          <button type="button" id="btnToggleSpeechMode" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition" title="تشغيل أو إيقاف النداء الصوتي مع النغمة">
             نغمة + نداء 🎙️
-          </button>
-          <button type="button" id="btnTestAudioBell" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
-            تجربة نداء المطار ✈️
           </button>
           <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -3455,7 +3452,7 @@ ${principalApprovalHtml(item.principal)}
       if (btnSpeechMode) {
         btnSpeechMode.addEventListener('click', () => {
           speechAlertsEnabled = !speechAlertsEnabled;
-          btnSpeechMode.textContent = speechAlertsEnabled ? 'نغمة + نداء 🎙️' : 'نغمة المطار فقط ✈️';
+          btnSpeechMode.textContent = speechAlertsEnabled ? 'نغمة + نداء 🎙️' : 'نغمة فقط 🔔';
         });
       }
 
@@ -3779,11 +3776,16 @@ ${principalApprovalHtml(item.principal)}
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
           const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-          const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
-          if (arVoice) u.voice = arVoice;
-          u.lang = 'ar-SA';
-          u.rate = 0.92;
-          u.pitch = 1.0;
+          const arVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+          const femaleRe = /hoda|salma|zariyah|layla|amina|fatima|rana|leila|nour|google|female|هدى|سلمى|زارية|ليلى|أمينة|فاطمة|نور/i;
+          const maleRe = /naayf|shakir|hamed|tarik|maged|male|نايف|شاكر|حامد|طارق|ماجد/i;
+          const femaleVoice = arVoices.find(v => femaleRe.test(v.name) && !maleRe.test(v.name))
+            || arVoices.find(v => !maleRe.test(v.name))
+            || arVoices[0];
+          if (femaleVoice) u.voice = femaleVoice;
+          u.lang = (femaleVoice && femaleVoice.lang) ? femaleVoice.lang : 'ar-SA';
+          u.rate = 0.94;
+          u.pitch = (femaleVoice && femaleRe.test(femaleVoice.name)) ? 1.05 : 1.25;
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
