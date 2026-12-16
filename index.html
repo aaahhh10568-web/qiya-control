@@ -298,6 +298,12 @@
             <div id="examSchedulePreview" class="mt-0.5 text-[11px] font-semibold text-teal-700">منتصف الوقت: 08:30 ص | النهاية: 09:30 ص</div>
           </div>
         </div>
+        <details class="mt-3 pt-3 border-t border-slate-200">
+          <summary class="cursor-pointer text-xs font-bold text-teal-800 hover:text-teal-950 select-none flex items-center gap-1.5">
+            <span>تعديل أسماء مقار اللجان وعدد المقاعد (تظهر في شاشة الاستقبال قبل الاختبار)</span>
+          </summary>
+          <div id="committeeVenuesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mt-2.5"></div>
+        </details>
 
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm border-collapse">
@@ -955,11 +961,17 @@ function doGet(e) {
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnSwitchDisplayView" class="bg-slate-900/70 hover:bg-slate-800 border border-teal-400/40 text-teal-100 font-bold text-xs px-2.5 py-1.5 rounded-lg transition" title="التبديل بين شاشة الاستقبال والعدّاد وشاشة الكنترول">
+            الوضع: تلقائي ⏱️
+          </button>
           <button type="button" id="btnToggleAudioAlerts" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition">
             <span>تفعيل الصوت 🔇</span>
           </button>
+          <button type="button" id="btnToggleSpeechMode" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-slate-200 font-bold text-xs px-2.5 py-1.5 rounded-lg transition" title="تشغيل أو إيقاف النداء الصوتي مع نغمة المطار">
+            نغمة + نداء 🎙️
+          </button>
           <button type="button" id="btnTestAudioBell" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
-            تجربة الجرس 🔔
+            تجربة نداء المطار ✈️
           </button>
           <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -991,6 +1003,34 @@ function doGet(e) {
         </div>
       </div>
 
+      <!-- شاشة الاستقبال والعدّاد الكاملة (قبل بداية الاختبار) -->
+      <div id="dispPreExamView" class="hidden flex-1 flex flex-col justify-between gap-4 py-1">
+        <div class="bg-gradient-to-br from-slate-900 via-teal-950/80 to-slate-900 border border-teal-500/40 rounded-3xl p-5 lg:p-7 text-center shadow-2xl space-y-3">
+          <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-300 text-sm font-extrabold">
+            <span id="dispPrePeriod">الفترة الأولى</span>
+            <span>•</span>
+            <span id="dispPreDate">—</span>
+          </div>
+          <div class="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight">
+            اختبار مادة: <span id="dispPreSubject" class="text-amber-300">المهارات الرقمية</span>
+          </div>
+          <div class="pt-1">
+            <div id="dispHeroLabel" class="text-base sm:text-xl font-bold text-teal-200 mb-1">المتبقي على بداية دخول الطلاب للجان</div>
+            <div id="dispHeroCountdown" class="text-6xl sm:text-8xl lg:text-9xl font-black text-amber-300 tracking-wider tabular-nums leading-none" dir="ltr">00:00</div>
+            <div id="dispHeroSub" class="text-sm sm:text-base text-emerald-300 font-bold mt-2">يرجى الاستعداد والتوجه إلى مقار اللجان بهدوء</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-base lg:text-lg font-extrabold text-teal-300">توزيع اللجان الاختبارية ومقارها وعدد المقاعد</h2>
+            <span class="text-xs text-slate-400">تتحول الشاشة تلقائياً لمتابعة الكنترول عند بداية الاختبار</span>
+          </div>
+          <div id="dispPreExamCommittees" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+        </div>
+      </div>
+
+      <div id="dispControlMainView" class="space-y-2.5 flex-1 flex flex-col">
       <!-- مؤشرات الإنجاز المختصرة -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
         <div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
@@ -1028,6 +1068,7 @@ function doGet(e) {
           </div>
           <div id="dispGradingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2"></div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -1613,6 +1654,7 @@ function doGet(e) {
           handoffMeta: state.handoffMeta || {},
           handoffs: compactHandoffs,
           paperCounts: state.paperCounts || {},
+          committeeVenues: state.committeeVenues || getDefaultCommitteeVenues(),
           gradeGradingHandoffs: compactGradings,
           envelopesCount: Array.isArray(state.envelopes) ? state.envelopes.length : 0,
           syncedAt: Date.now()
@@ -3396,6 +3438,27 @@ ${principalApprovalHtml(item.principal)}
         });
       }
 
+      const btnSwitchView = document.getElementById('btnSwitchDisplayView');
+      if (btnSwitchView) {
+        btnSwitchView.addEventListener('click', () => {
+          displayViewMode = displayViewMode === 'auto' ? 'pre' : displayViewMode === 'pre' ? 'control' : 'auto';
+          btnSwitchView.textContent = displayViewMode === 'auto'
+            ? 'الوضع: تلقائي ⏱️'
+            : displayViewMode === 'pre'
+              ? 'عرض: الاستقبال والعدّاد'
+              : 'عرض: لوحة الكنترول';
+          updateDisplayTimingAndAlerts();
+        });
+      }
+
+      const btnSpeechMode = document.getElementById('btnToggleSpeechMode');
+      if (btnSpeechMode) {
+        btnSpeechMode.addEventListener('click', () => {
+          speechAlertsEnabled = !speechAlertsEnabled;
+          btnSpeechMode.textContent = speechAlertsEnabled ? 'نغمة + نداء 🎙️' : 'نغمة المطار فقط ✈️';
+        });
+      }
+
       const btnTestBell = document.getElementById('btnTestAudioBell');
       if (btnTestBell) {
         btnTestBell.addEventListener('click', () => {
@@ -3406,7 +3469,8 @@ ${principalApprovalHtml(item.principal)}
             btnToggleAudio.classList.remove('bg-amber-400', 'hover:bg-amber-300');
             btnToggleAudio.classList.add('bg-emerald-500', 'hover:bg-emerald-400', 'text-slate-950');
           }
-          triggerDisplayAlert('تجربة الجرس الصوتي — الصوت يعمل بنجاح ✓', 'start', 'تجربة الجرس الصوتي لشاشة العرض');
+          const subj = (state.handoffMeta && state.handoffMeta.subject) || 'المهارات الرقمية';
+          triggerDisplayAlert(`تجربة نداء المطار — اختبار مادة ${subj} ✓`, 'airport', `نداء تجريبي: على جميع الطلاب التوجه إلى لجانهم لاختبار مادة ${subj}`);
         });
       }
 
@@ -3584,9 +3648,73 @@ ${principalApprovalHtml(item.principal)}
         updateExamSchedulePreview();
       }
 
-      // محرك الجرس الصوتي المدرسي (Web Audio API + نداء صوتي)
+      function getDefaultCommitteeVenues() {
+        return {
+          'اللجنة الأولى': { venue: 'الساحة الداخلية', seats: 100 },
+          'اللجنة الثانية': { venue: 'مقر اللجنة الثانية', seats: 30 },
+          'اللجنة الثالثة': { venue: 'مقر اللجنة الثالثة', seats: 30 },
+          'اللجنة الرابعة': { venue: 'مقر اللجنة الرابعة', seats: 25 },
+          'اللجنة الخامسة': { venue: 'مقر اللجنة الخامسة', seats: 20 },
+          'اللجنة السادسة': { venue: 'مقر اللجنة السادسة', seats: 15 }
+        };
+      }
+
+      function renderCommitteeVenuesEditor() {
+        const grid = document.getElementById('committeeVenuesGrid');
+        if (!grid) return;
+        if (!state.committeeVenues) state.committeeVenues = getDefaultCommitteeVenues();
+        const defs = getDefaultCommitteeVenues();
+        grid.innerHTML = COMMITTEE_NAMES.map(c => {
+          const cur = state.committeeVenues[c] || defs[c] || { venue: c, seats: 20 };
+          return `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 space-y-1.5">
+            <div class="text-xs font-extrabold text-teal-900">${escapeHtml(c)}</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input type="text" data-cv-name="${escapeHtml(c)}" value="${escapeHtml(cur.venue)}" placeholder="اسم المقر" class="cv-venue-inp col-span-2 border border-slate-300 rounded px-2 py-1 text-xs bg-white" />
+              <input type="number" min="0" max="300" data-cv-seats="${escapeHtml(c)}" value="${escapeHtml(cur.seats)}" placeholder="مقاعد" class="cv-seats-inp border border-slate-300 rounded px-2 py-1 text-xs bg-white text-center" />
+            </div>
+          </div>`;
+        }).join('');
+        grid.querySelectorAll('.cv-venue-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const c = inp.getAttribute('data-cv-name');
+            if (!state.committeeVenues[c]) state.committeeVenues[c] = { venue: '', seats: 0 };
+            state.committeeVenues[c].venue = inp.value;
+            saveState();
+          });
+        });
+        grid.querySelectorAll('.cv-seats-inp').forEach(inp => {
+          inp.addEventListener('input', () => {
+            const c = inp.getAttribute('data-cv-seats');
+            if (!state.committeeVenues[c]) state.committeeVenues[c] = { venue: '', seats: 0 };
+            state.committeeVenues[c].seats = Number(inp.value) || 0;
+            saveState();
+          });
+        });
+      }
+
+      function renderPreExamCommittees() {
+        const grid = document.getElementById('dispPreExamCommittees');
+        if (!grid) return;
+        const defs = getDefaultCommitteeVenues();
+        const venues = state.committeeVenues || defs;
+        grid.innerHTML = COMMITTEE_NAMES.map(c => {
+          const info = venues[c] || defs[c] || { venue: '—', seats: 0 };
+          return `<div class="bg-slate-900/95 border border-teal-500/40 rounded-2xl p-3.5 text-center space-y-1.5 shadow-lg">
+            <div class="text-base lg:text-lg font-extrabold text-white">${escapeHtml(c)}</div>
+            <div class="text-xs lg:text-sm font-bold text-teal-300 bg-teal-950/80 border border-teal-700/50 rounded-lg py-1 px-2">${escapeHtml(info.venue || '—')}</div>
+            <div class="pt-1">
+              <span class="text-2xl lg:text-3xl font-black text-amber-300">${escapeHtml(info.seats || 0)}</span>
+              <span class="text-xs text-slate-300 block">مقعداً</span>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      // محرك نداء المطار الصوتي الاحترافي (Web Audio API + نداء صوتي)
       let audioCtx = null;
       let audioAlertsEnabled = false;
+      let speechAlertsEnabled = true;
+      let displayViewMode = 'auto'; // 'auto' | 'pre' | 'control'
       const firedAlertsToday = new Set();
       let alertBannerHideTimer = null;
 
@@ -3601,58 +3729,78 @@ ${principalApprovalHtml(item.principal)}
         return audioCtx;
       }
 
-      function playSchoolChime(pattern = 'bell') {
+      // نغمة نداء المطارات الدافئة (4 نغمات رنين متناغمة مع صدى خفيف)
+      function playSchoolChime(pattern = 'airport') {
         try {
           const ctx = ensureAudioCtx();
           if (!ctx) return;
           const now = ctx.currentTime;
-          const notes = pattern === 'entry'
-            ? [523.25, 659.25, 783.99]
-            : pattern === 'start'
-              ? [659.25, 783.99, 1046.5]
-              : pattern === 'half'
-                ? [783.99, 659.25, 783.99, 1046.5]
-                : [880, 783.99, 659.25, 523.25];
-          notes.forEach((freq, i) => {
-            const osc = ctx.createOscillator();
+          const chords = pattern === 'start'
+            ? [392.00, 493.88, 587.33, 783.99]   // G4 - B4 - D5 - G5 (نداء بداية)
+            : pattern === 'half'
+              ? [440.00, 554.37, 659.25, 880.00] // A4 - C#5 - E5 - A5 (منتصف الوقت)
+              : pattern === 'end'
+                ? [587.33, 493.88, 392.00, 293.66] // تنازلي هادئ للنهاية
+                : [392.00, 493.88, 587.33, 493.88]; // نغمة مطار كلاسيكية للدخول
+
+          chords.forEach((freq, i) => {
+            const t = now + i * 0.32;
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
             const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + i * 0.24);
-            gain.gain.setValueAtTime(0.001, now + i * 0.24);
-            gain.gain.exponentialRampToValueAtTime(0.45, now + i * 0.24 + 0.03);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.24 + 0.55);
-            osc.connect(gain);
+            osc1.type = 'sine';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, t);
+            osc2.frequency.setValueAtTime(freq * 2, t); // توافقية ناعمة تشبه الرنين المعدني في المطارات
+
+            const gain2 = ctx.createGain();
+            gain2.gain.setValueAtTime(0.12, t);
+            osc2.connect(gain2);
+            gain2.connect(gain);
+
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.32, t + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + 1.15);
+
+            osc1.connect(gain);
             gain.connect(ctx.destination);
-            osc.start(now + i * 0.24);
-            osc.stop(now + i * 0.24 + 0.58);
+            osc1.start(t);
+            osc2.start(t);
+            osc1.stop(t + 1.2);
+            osc2.stop(t + 1.2);
           });
         } catch (e) {}
       }
 
       function speakAlertArabic(text) {
+        if (!speechAlertsEnabled) return;
         try {
           if (!('speechSynthesis' in window)) return;
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+          if (arVoice) u.voice = arVoice;
           u.lang = 'ar-SA';
-          u.rate = 0.95;
+          u.rate = 0.92;
+          u.pitch = 1.0;
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
 
-      function triggerDisplayAlert(message, pattern = 'bell', spokenText = '') {
+      function triggerDisplayAlert(message, pattern = 'airport', spokenText = '') {
         const banner = document.getElementById('dispAlertBanner');
         const txt = document.getElementById('dispAlertText');
         if (banner && txt) {
           txt.textContent = message;
           banner.classList.remove('hidden');
           if (alertBannerHideTimer) clearTimeout(alertBannerHideTimer);
-          alertBannerHideTimer = setTimeout(() => banner.classList.add('hidden'), 28000);
+          alertBannerHideTimer = setTimeout(() => banner.classList.add('hidden'), 24000);
         }
         if (audioAlertsEnabled) {
           playSchoolChime(pattern);
-          if (spokenText) {
-            setTimeout(() => speakAlertArabic(spokenText), 1100);
+          if (spokenText && speechAlertsEnabled) {
+            setTimeout(() => speakAlertArabic(spokenText), 1450);
           }
         }
       }
@@ -3666,10 +3814,21 @@ ${principalApprovalHtml(item.principal)}
         return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
       }
 
+      function applyDisplayViewVisibility(isPreExam) {
+        const preEl = document.getElementById('dispPreExamView');
+        const ctrlEl = document.getElementById('dispControlMainView');
+        if (!preEl || !ctrlEl) return;
+        const showPre = displayViewMode === 'pre' ? true : displayViewMode === 'control' ? false : isPreExam;
+        preEl.classList.toggle('hidden', !showPre);
+        ctrlEl.classList.toggle('hidden', showPre);
+        if (showPre) renderPreExamCommittees();
+      }
+
       function updateDisplayTimingAndAlerts() {
         if (!isDisplayMode) return;
         const meta = state.handoffMeta || {};
         const period = meta.period || 'الفترة الأولى';
+        const subj = meta.subject || (document.getElementById('handoffSubject') ? document.getElementById('handoffSubject').value : '') || 'المادة الحالية';
         const entryStr = meta.entryTime || (period === 'الفترة الثانية' ? '10:00' : '07:15');
         const startStr = meta.startTime || (period === 'الفترة الثانية' ? '10:15' : '07:30');
         const dur = Number(meta.durationMinutes) || 120;
@@ -3690,6 +3849,13 @@ ${principalApprovalHtml(item.principal)}
         const elEnd = document.getElementById('dispEndTime');
         if (elEnd) elEnd.textContent = formatMinutesAr(endMin);
 
+        const prePeriod = document.getElementById('dispPrePeriod');
+        if (prePeriod) prePeriod.textContent = period;
+        const preDate = document.getElementById('dispPreDate');
+        if (preDate) preDate.textContent = `${meta.day || '—'} • ${meta.date || '—'}`;
+        const preSubj = document.getElementById('dispPreSubject');
+        if (preSubj) preSubj.textContent = subj;
+
         const now = new Date();
         const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${period}`;
         const nowSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -3697,6 +3863,32 @@ ${principalApprovalHtml(item.principal)}
         const startSec = startMin * 60;
         const halfSec = halfMin * 60;
         const endSec = endMin * 60;
+
+        // التبديل التلقائي: قبل بداية الاختبار تُعرض شاشة الاستقبال والعدّاد الكاملة، وبعد بداية الاختبار تتحول للكنترول
+        applyDisplayViewVisibility(nowSec < startSec);
+
+        const heroLbl = document.getElementById('dispHeroLabel');
+        const heroCd = document.getElementById('dispHeroCountdown');
+        const heroSub = document.getElementById('dispHeroSub');
+        if (heroCd && heroLbl && heroSub) {
+          if (nowSec < entrySec) {
+            heroLbl.textContent = 'المتبقي على بداية دخول الطلاب للجان';
+            heroCd.textContent = formatCountdownSec(entrySec - nowSec);
+            heroSub.textContent = `دخول اللجان الساعة ${formatMinutesAr(entryMin)} • وبداية الاختبار ${formatMinutesAr(startMin)}`;
+          } else if (nowSec < startSec) {
+            heroLbl.textContent = 'دخول الطلاب للجان الآن — يبدأ الاختبار خلال';
+            heroCd.textContent = formatCountdownSec(startSec - nowSec);
+            heroSub.textContent = 'على جميع الطلاب التوجه إلى مقار لجانهم بهدوء والاستعداد للاختبار';
+          } else if (nowSec < halfSec) {
+            heroLbl.textContent = 'الاختبار جارٍ — المتبقي لمنتصف الوقت';
+            heroCd.textContent = formatCountdownSec(halfSec - nowSec);
+            heroSub.textContent = `نهاية منتصف الوقت الساعة ${formatMinutesAr(halfMin)}`;
+          } else {
+            heroLbl.textContent = 'المتبقي على نهاية الاختبار';
+            heroCd.textContent = formatCountdownSec(Math.max(0, endSec - nowSec));
+            heroSub.textContent = `نهاية الاختبار الساعة ${formatMinutesAr(endMin)}`;
+          }
+        }
 
         const cdBox = document.getElementById('dispCountdownBox');
         if (cdBox) {
@@ -3713,6 +3905,23 @@ ${principalApprovalHtml(item.principal)}
           }
         }
 
+        // تنبيه متكرر كل دقيقة أثناء فترة الدخول (من entrySec إلى قبل startSec)
+        if (nowSec >= entrySec && nowSec < startSec) {
+          const minuteSlot = Math.floor((nowSec - entrySec) / 60);
+          const repKey = `${todayKey}-entry-min-${minuteSlot}`;
+          if (!firedAlertsToday.has(repKey)) {
+            firedAlertsToday.add(repKey);
+            const remMin = Math.max(1, Math.ceil((startSec - nowSec) / 60));
+            const msg = minuteSlot === 0
+              ? `بداية دخول الطلاب للجان لاختبار ${subj} (${period})`
+              : `تذكير: على جميع الطلاب التوجه إلى اللجان — متبقي ${remMin} دقيقة على بداية اختبار ${subj}`;
+            const spoken = minuteSlot === 0
+              ? `نداء: بداية دخول الطلاب للجان الاختبارية لمادة ${subj}`
+              : `تذكير: على جميع الطلاب التوجه إلى لجانهم، المتبقي على بداية اختبار ${subj} ${remMin} دقيقة`;
+            triggerDisplayAlert(msg, 'airport', spoken);
+          }
+        }
+
         const checkFire = (tag, targetSec, msg, pattern, spoken) => {
           const key = `${todayKey}-${tag}-${targetSec}`;
           if (nowSec >= targetSec && nowSec <= targetSec + 5 && !firedAlertsToday.has(key)) {
@@ -3720,10 +3929,9 @@ ${principalApprovalHtml(item.principal)}
             triggerDisplayAlert(msg, pattern, spoken);
           }
         };
-        checkFire('entry', entrySec, `بداية دخول الطلاب للجان الاختبارية (${period})`, 'entry', 'تنبيه: بداية دخول الطلاب للجان الاختبارية');
-        checkFire('start', startSec, `بداية اختبار ${period} — بالتوفيق لجميع الطلاب`, 'start', `تنبيه: بداية اختبار ${period}`);
-        checkFire('half', halfSec, `انتهى منتصف وقت اختبار ${period} (${meta.subject || 'المادة الحالية'})`, 'half', 'تنبيه: انتهى منتصف وقت الاختبار');
-        checkFire('end', endSec, `انتهى وقت اختبار ${period} — تُجمع أوراق الإجابة`, 'end', 'تنبيه: انتهى وقت الاختبار');
+        checkFire('start', startSec, `بداية اختبار ${period} لمادة ${subj} — بالتوفيق لجميع الطلاب`, 'start', `نداء: بداية اختبار ${period} لمادة ${subj}، بالتوفيق لجميع الطلاب`);
+        checkFire('half', halfSec, `انتهى منتصف وقت اختبار ${period} (${subj})`, 'half', `نداء: انتهى منتصف وقت اختبار ${subj}`);
+        checkFire('end', endSec, `انتهى وقت اختبار ${period} (${subj}) — تُجمع أوراق الإجابة`, 'end', `نداء: انتهى وقت الاختبار، تُجمع أوراق الإجابة`);
       }
 
       let displayCloudTimer = null;
@@ -3749,6 +3957,7 @@ ${principalApprovalHtml(item.principal)}
             state.handoffMeta = data.handoffMeta || state.handoffMeta;
             state.handoffs = data.handoffs || state.handoffs;
             state.paperCounts = data.paperCounts || state.paperCounts;
+            if (data.committeeVenues) state.committeeVenues = data.committeeVenues;
             state.gradeGradingHandoffs = data.gradeGradingHandoffs || state.gradeGradingHandoffs;
             if (typeof data.envelopesCount === 'number') state.envelopesCount = data.envelopesCount;
             const badge = document.getElementById('dispSyncBadge');
@@ -4036,6 +4245,7 @@ ${principalApprovalHtml(item.principal)}
 
       function initAll() {
         restoreExamTimingInputs();
+        renderCommitteeVenuesEditor();
         renderHandoffs();
         renderEnvelopes();
         populateStudentDatalist();
