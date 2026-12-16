@@ -269,7 +269,6 @@
                 <th colspan="3" class="p-2 border border-teal-800 text-center">عدد أوراق الإجابة المستلمة</th>
                 <th rowspan="2" class="p-3 border border-teal-800 text-center">لجنة التحكم والضبط</th>
                 <th rowspan="2" class="p-3 border border-teal-800 text-center">لجنة التحكم والضبط (ك)</th>
-                <th rowspan="2" class="p-3 border border-teal-800 text-center">لجنة التصحيح والمراجعة</th>
                 <th rowspan="2" class="p-3 border border-teal-800 text-center">لجنة الرصد وإخراج النتائج</th>
               </tr>
               <tr class="bg-teal-800 text-white text-xs">
@@ -282,6 +281,68 @@
           </table>
         </div>
         <p class="text-xs text-slate-500">تلميح: انقر على أي مرحلة لتوثيق الاستلام/التسليم باسم المسؤول والوقت الحالي تلقائياً، أو انقر مرة أخرى لإلغاء التوثيق.</p>
+      </div>
+
+      <!-- لجنة التصحيح والمراجعة حسب الصف والشعبة -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">لجنة التصحيح والمراجعة (تسليم أوراق الإجابة حسب الصف والشعبة)</h3>
+            <p class="text-xs text-slate-500">توزيع الأوراق المستلمة من اللجان على المعلمين المصححين حسب الصف أو الشعبة مع توثيق توقيع المصحح</p>
+          </div>
+          <div id="ggPaperTotalsBadge" class="bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold px-3 py-1.5 rounded-lg">
+            إجمالي المستلم من اللجان: 1ث (0) | 2ث (0) | 3ث (0)
+          </div>
+        </div>
+
+        <form id="gradeGradingForm" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">اسم المعلم المصحح</label>
+              <input id="ggTeacher" list="qaTeachersDatalist" required placeholder="اختر أو اكتب اسم المعلم المصحح" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">عدد الأوراق المسلمة</label>
+              <input id="ggCount" type="number" min="0" placeholder="مثال: 74" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-2 px-4 rounded-lg text-sm">
+                إضافة للتصحيح
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">الصفوف / الشعب المسلمة للمصحح (اختر صفاً كاملاً أو شعباً محددة)</label>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث كامل" /><span>1ث كامل</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 1" /><span>1ث / 1</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="1ث / 2" /><span>1ث / 2</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث كامل" /><span>2ث كامل</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 1" /><span>2ث / 1</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="2ث / 2" /><span>2ث / 2</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث كامل" /><span>3ث كامل</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 1" /><span>3ث / 1</span></label>
+              <label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-2.5 py-1.5 rounded-md cursor-pointer"><input type="checkbox" class="gg-grade-chk accent-teal-700" value="3ث / 2" /><span>3ث / 2</span></label>
+              <input id="ggCustomGrade" type="text" placeholder="أو صف/شعبة أخرى..." class="flex-1 min-w-[120px] border border-slate-200 rounded-md px-2.5 py-1 text-xs bg-white" />
+            </div>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2.5 border border-slate-700 text-right">المعلم المصحح</th>
+                <th class="p-2.5 border border-slate-700 text-right">الصفوف / الشعب</th>
+                <th class="p-2.5 border border-slate-700 text-center w-24">عدد الأوراق</th>
+                <th class="p-2.5 border border-slate-700 text-center">حالة التصحيح والمراجعة</th>
+                <th class="p-2.5 border border-slate-700 text-center">توقيع المصحح بالاستلام</th>
+                <th class="p-2.5 border border-slate-700 text-center w-20">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="gradeGradingBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -828,6 +889,14 @@ function doGet(e) {
       </div>
 
       <div id="dispCommitteesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-amber-300">تقدم لجنة التصحيح والمراجعة (حسب الصف والشعبة)</h2>
+          <span id="dispGradingSummary" class="text-xs font-bold text-slate-300">0 / 0 مكتمل</span>
+        </div>
+        <div id="dispGradingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
     </div>
 
     <div class="max-w-7xl w-full mx-auto flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-800">
@@ -937,6 +1006,34 @@ function doGet(e) {
       <div class="flex justify-end gap-2">
         <button type="button" id="btnCancelDelete" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm px-4 py-2 rounded-lg">إلغاء</button>
         <button type="button" id="btnConfirmDelete" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-lg">تأكيد الحذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة توقيع المعلم المصحح بالاستلام -->
+  <div id="graderSignatureModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-teal-900 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-signature" class="w-5 h-5 text-amber-300"></i>
+          <h3 class="font-bold text-sm sm:text-base">توقيع المعلم المصحح بالاستلام</h3>
+        </div>
+        <button type="button" id="btnCloseGraderSigModal" class="bg-white/15 hover:bg-white/25 text-white text-xs px-3 py-1.5 rounded-lg">إغلاق</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+          المصحح: <strong id="graderSigNameLabel" class="text-slate-900">—</strong> • الصفوف: <strong id="graderSigGradesLabel" class="text-teal-800">—</strong>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-slate-600">توقيع المصحح (باللمس أو الفأرة)</label>
+            <button type="button" id="btnClearGraderSig" class="text-xs text-rose-600 hover:text-rose-800 font-semibold">مسح التوقيع</button>
+          </div>
+          <canvas id="graderSigCanvas" width="380" height="150" class="w-full h-36 border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 touch-none cursor-crosshair"></canvas>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btnSaveGraderSig" class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm px-5 py-2 rounded-lg">حفظ توقيع المصحح</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1145,7 +1242,6 @@ function doGet(e) {
       const HANDOFF_STAGES = [
         { key: "control1", label: "لجنة التحكم والضبط" },
         { key: "controlK", label: "لجنة التحكم والضبط (ك)" },
-        { key: "grading", label: "لجنة التصحيح والمراجعة" },
         { key: "entry", label: "لجنة الرصد وإخراج النتائج" }
       ];
 
@@ -1281,6 +1377,7 @@ function doGet(e) {
         committeeProctors: buildInitialCommitteeProctors(),
         gradingAssignments: buildInitialCommitteeProctors(),
         controlReceipts: {},
+        gradeGradingHandoffs: [],
         teacherPhones: Object.assign({}, DEFAULT_TEACHER_PHONES),
         questionAssignments: [],
         principalAuth: {
@@ -1313,6 +1410,7 @@ function doGet(e) {
             if (!state.committeeProctors) state.committeeProctors = buildInitialCommitteeProctors();
             if (!state.gradingAssignments) state.gradingAssignments = buildInitialCommitteeProctors();
             if (!state.controlReceipts) state.controlReceipts = {};
+            if (!Array.isArray(state.gradeGradingHandoffs)) state.gradeGradingHandoffs = [];
             state.teacherPhones = Object.assign({}, DEFAULT_TEACHER_PHONES, state.teacherPhones || {});
             if (!Array.isArray(state.questionAssignments)) state.questionAssignments = [];
             if (!state.principalAuth) {
@@ -1460,7 +1558,8 @@ function doGet(e) {
       function updateDashboard() {
         document.getElementById('kpiTotalStudents').textContent = Math.max(OFFICIAL_TOTAL_STUDENTS, state.students.length);
         let doneCount = 0;
-        const totalStages = COMMITTEE_NAMES.length * HANDOFF_STAGES.length;
+        const gList = Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : [];
+        const totalStages = (COMMITTEE_NAMES.length * HANDOFF_STAGES.length) + gList.length;
         const perCommittee = COMMITTEE_NAMES.map(c => {
           let cDone = 0;
           HANDOFF_STAGES.forEach(st => {
@@ -1471,10 +1570,11 @@ function doGet(e) {
           });
           return cDone;
         });
+        gList.forEach(g => { if (g.done) doneCount++; });
 
-        const pct = Math.round((doneCount / totalStages) * 100);
+        const pct = totalStages > 0 ? Math.round((doneCount / totalStages) * 100) : 0;
         document.getElementById('kpiHandoffPct').textContent = pct + '%';
-        document.getElementById('kpiHandoffSub').textContent = `${doneCount} من ${totalStages} مرحلة مكتملة`;
+        document.getElementById('kpiHandoffSub').textContent = `${doneCount} من ${totalStages} مرحلة وتصحيح مكتمل`;
         document.getElementById('kpiEnvelopes').textContent = state.envelopes.length;
         document.getElementById('kpiIncidents').textContent = state.incidents.length;
 
@@ -1485,7 +1585,7 @@ function doGet(e) {
           data: {
             labels: COMMITTEE_NAMES,
             datasets: [{
-              label: 'المراحل المنجزة (من 4)',
+              label: 'مراحل اللجان المنجزة (من 3)',
               data: perCommittee,
               backgroundColor: '#0f766e',
               borderRadius: 6
@@ -1494,7 +1594,7 @@ function doGet(e) {
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, max: 4, ticks: { stepSize: 1 } } }
+            scales: { y: { beginAtZero: true, max: 3, ticks: { stepSize: 1 } } }
           }
         });
 
@@ -1622,6 +1722,7 @@ function doGet(e) {
               });
               saveState();
               renderHandoffs();
+        renderGradeGrading();
               updateDashboard();
               showToast('تم مسح بيانات ' + c);
             });
@@ -1925,6 +2026,206 @@ function doGet(e) {
         });
       });
 
+      function updatePaperTotalsSummary() {
+        const badge = document.getElementById('ggPaperTotalsBadge');
+        if (!badge) return;
+        let t1 = 0, t2 = 0, t3 = 0;
+        COMMITTEE_NAMES.forEach(c => {
+          const pc = (state.paperCounts && state.paperCounts[c]) || {};
+          t1 += Number(pc.g1) || 0;
+          t2 += Number(pc.g2) || 0;
+          t3 += Number(pc.g3) || 0;
+        });
+        badge.textContent = `إجمالي المستلم من اللجان: 1ث (${t1}) | 2ث (${t2}) | 3ث (${t3})`;
+      }
+
+      const gSigCanvas = document.getElementById('graderSigCanvas');
+      const gSigCtx = gSigCanvas.getContext('2d');
+      let gDrawing = false;
+      let gHasSig = false;
+      let activeGraderId = null;
+
+      function getGSigPos(e) {
+        const rect = gSigCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (cx - rect.left) * (gSigCanvas.width / rect.width),
+          y: (cy - rect.top) * (gSigCanvas.height / rect.height)
+        };
+      }
+      function startGSig(e) {
+        e.preventDefault();
+        gDrawing = true;
+        gHasSig = true;
+        const pos = getGSigPos(e);
+        gSigCtx.beginPath();
+        gSigCtx.moveTo(pos.x, pos.y);
+      }
+      function moveGSig(e) {
+        if (!gDrawing) return;
+        e.preventDefault();
+        const pos = getGSigPos(e);
+        gSigCtx.lineWidth = 2.4;
+        gSigCtx.lineCap = 'round';
+        gSigCtx.strokeStyle = '#0f172a';
+        gSigCtx.lineTo(pos.x, pos.y);
+        gSigCtx.stroke();
+      }
+      function endGSig() { gDrawing = false; }
+
+      gSigCanvas.addEventListener('mousedown', startGSig);
+      gSigCanvas.addEventListener('mousemove', moveGSig);
+      window.addEventListener('mouseup', endGSig);
+      gSigCanvas.addEventListener('touchstart', startGSig, { passive: false });
+      gSigCanvas.addEventListener('touchmove', moveGSig, { passive: false });
+      gSigCanvas.addEventListener('touchend', endGSig);
+
+      document.getElementById('btnCloseGraderSigModal').addEventListener('click', () => {
+        document.getElementById('graderSignatureModal').classList.add('hidden');
+      });
+      document.getElementById('btnClearGraderSig').addEventListener('click', () => {
+        gSigCtx.clearRect(0, 0, gSigCanvas.width, gSigCanvas.height);
+        gHasSig = false;
+      });
+      document.getElementById('btnSaveGraderSig').addEventListener('click', () => {
+        if (activeGraderId === null) return;
+        const item = (state.gradeGradingHandoffs || []).find(x => x.id === activeGraderId);
+        if (!item) return;
+        item.signature = gHasSig ? gSigCanvas.toDataURL('image/png') : '';
+        item.signedAt = item.signature ? new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : '';
+        saveState();
+        renderGradeGrading();
+        updateDashboard();
+        document.getElementById('graderSignatureModal').classList.add('hidden');
+        showToast('تم حفظ توقيع المصحح بنجاح');
+      });
+
+      function openGraderSigModal(id) {
+        const item = (state.gradeGradingHandoffs || []).find(x => x.id === id);
+        if (!item) return;
+        activeGraderId = id;
+        document.getElementById('graderSigNameLabel').textContent = item.teacher;
+        document.getElementById('graderSigGradesLabel').textContent = item.grades;
+        gSigCtx.clearRect(0, 0, gSigCanvas.width, gSigCanvas.height);
+        gHasSig = false;
+        if (item.signature) {
+          const img = new Image();
+          img.onload = () => {
+            gSigCtx.drawImage(img, 0, 0, gSigCanvas.width, gSigCanvas.height);
+            gHasSig = true;
+          };
+          img.src = item.signature;
+        }
+        document.getElementById('graderSignatureModal').classList.remove('hidden');
+      }
+
+      document.getElementById('gradeGradingForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const teacher = document.getElementById('ggTeacher').value.trim();
+        const count = document.getElementById('ggCount').value.trim();
+        const grades = Array.from(document.querySelectorAll('.gg-grade-chk:checked')).map(ch => ch.value);
+        const customG = document.getElementById('ggCustomGrade').value.trim();
+        if (customG) grades.push(customG);
+        if (!teacher || grades.length === 0) {
+          showToast('يرجى إدخال اسم المعلم المصحح واختيار صف أو شعبة واحدة على الأقل');
+          return;
+        }
+        if (!Array.isArray(state.gradeGradingHandoffs)) state.gradeGradingHandoffs = [];
+        const newId = Date.now();
+        state.gradeGradingHandoffs.unshift({
+          id: newId,
+          teacher,
+          grades: grades.join('، '),
+          count,
+          done: false,
+          time: '',
+          signature: '',
+          signedAt: ''
+        });
+        saveState();
+        renderGradeGrading();
+        updateDashboard();
+        document.getElementById('ggTeacher').value = '';
+        document.getElementById('ggCount').value = '';
+        document.getElementById('ggCustomGrade').value = '';
+        document.querySelectorAll('.gg-grade-chk').forEach(ch => { ch.checked = false; });
+        openGraderSigModal(newId);
+      });
+
+      function renderGradeGrading() {
+        updatePaperTotalsSummary();
+        const tbody = document.getElementById('gradeGradingBody');
+        if (!tbody) return;
+        const list = Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : [];
+        tbody.innerHTML = '';
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">لم تُسلَّم أوراق للمصححين بعد — اختر المعلم والصفوف أعلاه</td></tr>';
+          return;
+        }
+        list.forEach(item => {
+          const tr = document.createElement('tr');
+          tr.className = item.done ? 'bg-emerald-50/40' : '';
+          tr.innerHTML = `
+            <td class="p-2.5 border border-slate-200 font-bold text-slate-900">${escapeHtml(item.teacher)}</td>
+            <td class="p-2.5 border border-slate-200 font-semibold text-teal-800">${escapeHtml(item.grades)}</td>
+            <td class="p-2.5 border border-slate-200 text-center font-bold">${escapeHtml(item.count || '—')}</td>
+            <td class="p-2.5 border border-slate-200 text-center">
+              <button type="button" class="toggle-gg-btn px-3 py-1 rounded-full text-xs font-bold ${item.done ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 border border-amber-300'}" data-id="${item.id}">
+                ${item.done ? 'مكتمل ✓' : 'قيد التصحيح'}
+              </button>
+              ${item.time ? `<div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(item.time)}</div>` : ''}
+            </td>
+            <td class="p-2.5 border border-slate-200 text-center">
+              ${item.signature ? `<img src="${item.signature}" alt="توقيع المصحح" class="h-8 mx-auto mb-1 border border-slate-200 rounded bg-white p-0.5" />` : ''}
+              <button type="button" class="sign-gg-btn inline-flex items-center gap-1 text-[11px] bg-teal-100 hover:bg-teal-200 text-teal-900 font-bold px-2.5 py-1 rounded-md" data-id="${item.id}">
+                <i data-lucide="file-signature" class="w-3 h-3"></i><span>${item.signature ? 'تعديل التوقيع' : 'توقيع المصحح'}</span>
+              </button>
+            </td>
+            <td class="p-2.5 border border-slate-200 text-center">
+              <button type="button" class="del-gg-btn bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold px-2.5 py-1 rounded-md" data-id="${item.id}">حذف</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.toggle-gg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-id'));
+            const it = state.gradeGradingHandoffs.find(x => x.id === id);
+            if (!it) return;
+            it.done = !it.done;
+            it.time = it.done ? new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : '';
+            saveState();
+            renderGradeGrading();
+            updateDashboard();
+          });
+        });
+
+        tbody.querySelectorAll('.sign-gg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openGraderSigModal(Number(btn.getAttribute('data-id')));
+          });
+        });
+
+        tbody.querySelectorAll('.del-gg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.getAttribute('data-id'));
+            const it = state.gradeGradingHandoffs.find(x => x.id === id);
+            requestDelete(`هل تريد حذف تسليم التصحيح للمعلم (${it ? it.teacher : ''})؟`, () => {
+              state.gradeGradingHandoffs = state.gradeGradingHandoffs.filter(x => x.id !== id);
+              saveState();
+              renderGradeGrading();
+              updateDashboard();
+              showToast('تم حذف سجل التصحيح');
+            });
+          });
+        });
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
       document.getElementById('btnPrintHandoff').addEventListener('click', () => {
         const day = document.getElementById('handoffDay').value;
         const subject = document.getElementById('handoffSubject').value;
@@ -1979,6 +2280,27 @@ function doGet(e) {
             </thead>
             <tbody>${rows}</tbody>
           </table>
+          ${(state.gradeGradingHandoffs && state.gradeGradingHandoffs.length) ? `
+            <h4 style="margin:18px 0 8px;font-size:13px;color:#0f766e;">كشف تسليم أوراق الإجابة للجنة التصحيح والمراجعة (حسب الصف والشعبة)</h4>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead><tr style="background:#1e293b;color:#fff;">
+                <th style="border:1px solid #cbd5e1;padding:6px;">المعلم المصحح</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">الصفوف / الشعب</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">عدد الأوراق</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">الحالة</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">توقيع المصحح</th>
+              </tr></thead>
+              <tbody>
+                ${state.gradeGradingHandoffs.map(g => `<tr>
+                  <td style="border:1px solid #cbd5e1;padding:6px;font-weight:bold;">${escapeHtml(g.teacher)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;">${escapeHtml(g.grades)}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${escapeHtml(g.count || '—')}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${g.done ? 'مكتمل ✓ (' + escapeHtml(g.time) + ')' : 'قيد التصحيح'}</td>
+                  <td style="border:1px solid #cbd5e1;padding:4px;text-align:center;">${g.signature ? `<img src="${g.signature}" style="height:26px;margin:auto;display:block;" />` : '................'}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          ` : ''}
           <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px;">
             <div>رئيس لجنة التحكم والضبط: محمد سعد الحارثي</div>
             <div>${principalApprovalHtml('عبدالهادي ساعد الحارثي')}</div>
@@ -2800,8 +3122,34 @@ ${principalApprovalHtml(item.principal)}
           </div>`;
         }).join('');
 
+        const gList = Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : [];
+        let gDone = 0;
+        const dispGGrid = document.getElementById('dispGradingGrid');
+        if (dispGGrid) {
+          if (gList.length === 0) {
+            dispGGrid.innerHTML = '<div class="col-span-full text-center text-xs text-slate-500 py-3">لم تُسلَّم أوراق للمصححين بعد</div>';
+          } else {
+            dispGGrid.innerHTML = gList.map(g => {
+              if (g.done) { doneStages++; gDone++; }
+              return `<div class="rounded-xl p-3 border ${g.done ? 'bg-emerald-950/60 border-emerald-500/60' : 'bg-slate-800/70 border-slate-700'} flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-sm text-white">${escapeHtml(g.teacher)}</div>
+                  <div class="text-xs text-teal-300 mt-0.5">${escapeHtml(g.grades)} ${g.count ? `• ${escapeHtml(g.count)} ورقة` : ''}</div>
+                </div>
+                <div class="text-left shrink-0">
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${g.done ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'}">${g.done ? 'تم التصحيح ✓' : 'قيد التصحيح'}</span>
+                  ${g.signature ? '<div class="text-[10px] text-emerald-300 mt-1">موقع بالاستلام ✓</div>' : ''}
+                </div>
+              </div>`;
+            }).join('');
+          }
+        }
+        const dispGSum = document.getElementById('dispGradingSummary');
+        if (dispGSum) dispGSum.textContent = `${gDone} / ${gList.length} مكتمل`;
+
+        const overallTotal = totalStages + gList.length;
         document.getElementById('dispKpiStudents').textContent = Math.max(OFFICIAL_TOTAL_STUDENTS, state.students.length);
-        document.getElementById('dispKpiPct').textContent = Math.round((doneStages / totalStages) * 100) + '%';
+        document.getElementById('dispKpiPct').textContent = (overallTotal > 0 ? Math.round((doneStages / overallTotal) * 100) : 0) + '%';
         document.getElementById('dispKpiDoneCom').textContent = `${completedCommittees} / ${COMMITTEE_NAMES.length}`;
         document.getElementById('dispKpiEnv').textContent = state.envelopes.length;
       }
