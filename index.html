@@ -72,6 +72,10 @@
           <i data-lucide="monitor" class="w-4 h-4"></i>
           <span>شاشة العرض</span>
         </button>
+        <button type="button" id="btnCopyDisplayLink" title="نسخ رابط شاشة العرض للجهاز الآخر" class="bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300/40 text-amber-100 font-semibold text-xs sm:text-sm px-2.5 py-2 rounded-lg flex items-center gap-1.5 transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          <span>رابط العرض</span>
+        </button>
         <button type="button" id="btnExportAllJson" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm px-3 py-2 rounded-lg flex items-center gap-1.5 transition">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>نسخة احتياطية</span>
@@ -807,6 +811,14 @@
     aSheet.appendRow([new Date(), String(q.id), q.teacher, q.subject, q.grade, q.date, q.dueDate, q.notes || '', q.principal || '', q.term || '']);
     return ContentService.createTextOutput(JSON.stringify({status: 'saved'})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (payload.action === 'sync_display_state' &amp;&amp; payload.displayState) {
+    var jsonStr = JSON.stringify(payload.displayState);
+    try { CacheService.getScriptCache().put('live_display_state', jsonStr, 21600); } catch (err) {}
+    var dSheet = ss.getSheetByName('LiveDisplayState') || ss.insertSheet('LiveDisplayState');
+    dSheet.getRange(1, 1).setValue(jsonStr);
+    dSheet.getRange(1, 2).setValue(new Date());
+    return ContentService.createTextOutput(JSON.stringify({status: 'synced'})).setMimeType(ContentService.MimeType.JSON);
+  }
   if (payload.action === 'confirm_qa') {
     var rSheet = ss.getSheetByName('QuestionReceipts') || ss.insertSheet('QuestionReceipts');
     if (rSheet.getLastRow() === 0) {
@@ -825,6 +837,21 @@
 function doGet(e) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? e.parameter.action : '';
+  if (action === 'get_display_state') {
+    try {
+      var cached = CacheService.getScriptCache().get('live_display_state');
+      if (cached) return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {}
+    var dSheet = ss.getSheetByName('LiveDisplayState');
+    if (dSheet &amp;&amp; dSheet.getLastRow() &gt;= 1) {
+      var val = dSheet.getRange(1, 1).getValue();
+      if (val) {
+        try { CacheService.getScriptCache().put('live_display_state', String(val), 21600); } catch (err2) {}
+        return ContentService.createTextOutput(String(val)).setMimeType(ContentService.MimeType.JSON);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({empty: true})).setMimeType(ContentService.MimeType.JSON);
+  }
   if (action === 'get_qa') {
     var qaId = String((e &amp;&amp; e.parameter &amp;&amp; e.parameter.qaId) ? e.parameter.qaId : '');
     var aSheet = ss.getSheetByName('QuestionAssignments');
@@ -892,7 +919,7 @@ function doGet(e) {
         <div><span class="text-slate-400">اليوم:</span> <strong id="dispDay" class="text-white">—</strong></div>
         <div><span class="text-slate-400">التاريخ:</span> <strong id="dispDate" class="text-white">—</strong></div>
         <div><span class="text-slate-400">المادة الحالية:</span> <strong id="dispSubject" class="text-amber-300">—</strong></div>
-        <div><span class="text-slate-400">آخر تحديث:</span> <strong id="dispLastSync" class="text-emerald-300">—</strong></div>
+        <div class="flex items-center gap-2"><span id="dispSyncBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-teal-500/40 text-[11px] text-teal-200">عرض محلي</span><span><span class="text-slate-400">آخر تحديث:</span> <strong id="dispLastSync" class="text-emerald-300">—</strong></span></div>
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1468,7 +1495,55 @@ function doGet(e) {
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (syncChannel) syncChannel.postMessage({ type: 'state_updated', state });
+          if (!isDisplayMode) scheduleCloudDisplaySync();
         } catch (e) {}
+      }
+
+      let cloudDisplaySyncTimer = null;
+      function buildCompactDisplayState() {
+        const compactHandoffs = {};
+        COMMITTEE_NAMES.forEach(c => {
+          compactHandoffs[c] = {};
+          HANDOFF_STAGES.forEach(st => {
+            const cell = (state.handoffs[c] && state.handoffs[c][st.key]) || {};
+            compactHandoffs[c][st.key] = { done: Boolean(cell.done) };
+          });
+        });
+        const compactGradings = (Array.isArray(state.gradeGradingHandoffs) ? state.gradeGradingHandoffs : []).map(g => ({
+          id: g.id,
+          teacher: g.teacher,
+          grades: g.grades,
+          count: g.count,
+          done: Boolean(g.done),
+          hasSignature: Boolean(g.signature || g.hasSignature)
+        }));
+        return {
+          term: state.term || '1448هـ',
+          handoffMeta: state.handoffMeta || {},
+          handoffs: compactHandoffs,
+          paperCounts: state.paperCounts || {},
+          gradeGradingHandoffs: compactGradings,
+          envelopesCount: Array.isArray(state.envelopes) ? state.envelopes.length : 0,
+          syncedAt: Date.now()
+        };
+      }
+
+      function pushCloudDisplayStateNow() {
+        const url = (state.gasUrl || (document.getElementById('gasUrlInput') ? document.getElementById('gasUrlInput').value : '') || '').trim();
+        if (!url || !url.startsWith('https://')) return Promise.resolve(false);
+        return fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync_display_state', displayState: buildCompactDisplayState() })
+        }).then(() => true).catch(() => false);
+      }
+
+      function scheduleCloudDisplaySync() {
+        if (cloudDisplaySyncTimer) clearTimeout(cloudDisplaySyncTimer);
+        cloudDisplaySyncTimer = setTimeout(() => {
+          pushCloudDisplayStateNow();
+        }, 1000);
       }
 
       function showToast(msg) {
@@ -3212,7 +3287,7 @@ ${principalApprovalHtml(item.principal)}
                 </div>
                 <div class="text-left shrink-0">
                   <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${g.done ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400/20 text-amber-300 border border-amber-400/40'}">${g.done ? 'تم التصحيح ✓' : 'قيد التصحيح'}</span>
-                  ${g.signature ? '<div class="text-[10px] text-emerald-300 mt-1">موقع بالاستلام ✓</div>' : ''}
+                  ${(g.signature || g.hasSignature) ? '<div class="text-[10px] text-emerald-300 mt-1">موقع بالاستلام ✓</div>' : ''}
                 </div>
               </div>`;
             }).join('');
@@ -3225,14 +3300,49 @@ ${principalApprovalHtml(item.principal)}
         document.getElementById('dispKpiStudents').textContent = Math.max(OFFICIAL_TOTAL_STUDENTS, state.students.length);
         document.getElementById('dispKpiPct').textContent = (overallTotal > 0 ? Math.round((doneStages / overallTotal) * 100) : 0) + '%';
         document.getElementById('dispKpiDoneCom').textContent = `${completedCommittees} / ${COMMITTEE_NAMES.length}`;
-        document.getElementById('dispKpiEnv').textContent = state.envelopes.length;
+        document.getElementById('dispKpiEnv').textContent = (typeof state.envelopesCount === 'number' && isDisplayMode && activeDisplayGasUrl) ? state.envelopesCount : (Array.isArray(state.envelopes) ? state.envelopes.length : 0);
+      }
+
+      let displayCloudTimer = null;
+      let activeDisplayGasUrl = '';
+
+      function resolveDisplayGasUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const s = params.get('s');
+        if (s) return `https://script.google.com/macros/s/${s}/exec`;
+        const g = params.get('gas');
+        if (g && g.startsWith('https://')) return g;
+        return (state.gasUrl || '').trim();
+      }
+
+      async function pullCloudDisplayState(gasUrl) {
+        if (!gasUrl || !gasUrl.startsWith('https://')) return;
+        try {
+          const sep = gasUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${gasUrl}${sep}action=get_display_state&_t=${Date.now()}`);
+          const data = await res.json();
+          if (data && !data.empty && data.handoffs) {
+            state.term = data.term || state.term;
+            state.handoffMeta = data.handoffMeta || state.handoffMeta;
+            state.handoffs = data.handoffs || state.handoffs;
+            state.paperCounts = data.paperCounts || state.paperCounts;
+            state.gradeGradingHandoffs = data.gradeGradingHandoffs || state.gradeGradingHandoffs;
+            if (typeof data.envelopesCount === 'number') state.envelopesCount = data.envelopesCount;
+            const badge = document.getElementById('dispSyncBadge');
+            if (badge) badge.textContent = 'سحابي مباشر ✓';
+            renderLiveDisplay();
+          }
+        } catch (e) {}
       }
 
       function enterDisplayMode() {
         isDisplayMode = true;
+        activeDisplayGasUrl = resolveDisplayGasUrl();
         document.querySelector('header').classList.add('hidden');
         document.querySelector('main').classList.add('hidden');
         document.getElementById('liveDisplayView').classList.remove('hidden');
+        const badge = document.getElementById('dispSyncBadge');
+        if (badge) badge.textContent = activeDisplayGasUrl ? 'جاري الاتصال بالسحابة...' : 'عرض محلي';
         renderLiveDisplay();
         if (displayClockTimer) clearInterval(displayClockTimer);
         const updateClock = () => {
@@ -3243,6 +3353,7 @@ ${principalApprovalHtml(item.principal)}
 
         if (displayPollTimer) clearInterval(displayPollTimer);
         displayPollTimer = setInterval(() => {
+          if (activeDisplayGasUrl) return;
           try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
@@ -3254,12 +3365,19 @@ ${principalApprovalHtml(item.principal)}
             }
           } catch (e) {}
         }, 1500);
+
+        if (displayCloudTimer) clearInterval(displayCloudTimer);
+        if (activeDisplayGasUrl) {
+          pullCloudDisplayState(activeDisplayGasUrl);
+          displayCloudTimer = setInterval(() => pullCloudDisplayState(activeDisplayGasUrl), 4000);
+        }
       }
 
       function exitDisplayMode() {
         isDisplayMode = false;
         if (displayClockTimer) clearInterval(displayClockTimer);
         if (displayPollTimer) clearInterval(displayPollTimer);
+        if (displayCloudTimer) clearInterval(displayCloudTimer);
         document.getElementById('liveDisplayView').classList.add('hidden');
         document.querySelector('header').classList.remove('hidden');
         document.querySelector('main').classList.remove('hidden');
@@ -3416,13 +3534,44 @@ ${principalApprovalHtml(item.principal)}
         showToast('تم حفظ توقيع المدير والختم المدرسي بنجاح');
       });
 
+      function buildExternalDisplayUrl() {
+        let base = window.location.href.split('?')[0].split('#')[0];
+        if (!base || base.startsWith('about:') || base.startsWith('data:') || base.startsWith('blob:') || base.startsWith('file:')) {
+          base = 'https://aaahhh10568-web.github.io/qiya-control/';
+        }
+        const gasUrl = (state.gasUrl || (document.getElementById('gasUrlInput') ? document.getElementById('gasUrlInput').value : '') || '').trim();
+        const m = gasUrl.match(/\/macros\/s\/([^/]+)\/exec/);
+        if (m && m[1]) return `${base}?display=1&s=${encodeURIComponent(m[1])}`;
+        if (gasUrl.startsWith('https://')) return `${base}?display=1&gas=${encodeURIComponent(gasUrl)}`;
+        return `${base}?display=1`;
+      }
+
+      document.getElementById('btnCopyDisplayLink').addEventListener('click', async () => {
+        const gasUrl = (state.gasUrl || (document.getElementById('gasUrlInput') ? document.getElementById('gasUrlInput').value : '') || '').trim();
+        if (!gasUrl || !gasUrl.startsWith('https://')) {
+          showToast('احفظ رابط Google Apps Script في تبويب المزامنة السحابية أولاً ليتم التحديث عبر الأجهزة');
+          return;
+        }
+        saveState();
+        await pushCloudDisplayStateNow();
+        const url = buildExternalDisplayUrl();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            showToast('تم نسخ رابط شاشة العرض للمحمول الآخر! افتحه هناك للمتابعة المباشرة');
+            return;
+          }
+        } catch (e) {}
+        window.prompt('انسخ رابط شاشة العرض وافتحه على المحمول الموصل بالشاشة:', url);
+      });
+
       document.getElementById('btnOpenDisplayMode').addEventListener('click', () => {
         saveState();
         let opened = null;
         try {
           const base = window.location.href.split('?')[0].split('#')[0];
           if (base && !base.startsWith('about:') && !base.startsWith('data:') && !base.startsWith('blob:')) {
-            opened = window.open(base + '?display=1', '_blank');
+            opened = window.open(buildExternalDisplayUrl(), '_blank');
           }
         } catch (e) {}
         if (!opened) {
