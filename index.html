@@ -4951,7 +4951,15 @@ ${principalApprovalHtml(item.principal)}
       }
 
       function isLikelyBluetoothDevice(label) {
-        return /bluetooth|\bbt\b|speaker|airpods|jbl|sony|bose|anker|soundcore|headset|earbuds|wireless|سماعة|بلوتوث|مكبر/i.test(label || '');
+        const s = String(label || '').trim();
+        if (!s) return false;
+        if (/bluetooth|\bbt\b|بلوتوث|لاسلكي|wireless|a2dp|hands-free|airpods|galaxy buds|freebuds|jbl|bose|sony|anker|soundcore|marshall|harman|beats|redmi buds/i.test(s)) {
+          return true;
+        }
+        if (/realtek|high definition audio|intel\(r\)|nvidia|amd|conexant|idt|hdmi|display audio|مكبرات صوت\/سماعات رأس/i.test(s)) {
+          return false;
+        }
+        return /earbuds|headset/i.test(s);
       }
 
       function updateBluetoothAudioUI() {
@@ -5838,6 +5846,15 @@ ${principalApprovalHtml(item.principal)}
           });
         }
         if (btnPickNative) {
+          const hasNativeAudioPicker = !!(navigator.mediaDevices && typeof navigator.mediaDevices.selectAudioOutput === 'function');
+          if (!hasNativeAudioPicker) {
+            btnPickNative.classList.add('hidden');
+            const actionGrid = btnPickNative.parentElement;
+            if (actionGrid) {
+              actionGrid.classList.remove('sm:grid-cols-2');
+              actionGrid.classList.add('grid-cols-1');
+            }
+          }
           btnPickNative.addEventListener('click', async () => {
             if (navigator.mediaDevices && typeof navigator.mediaDevices.selectAudioOutput === 'function') {
               try {
@@ -5903,9 +5920,9 @@ ${principalApprovalHtml(item.principal)}
   </script>
 
   <!-- نافذة اختيار وتوصيل سماعة بلوتوث لإخراج صوت التنبيه -->
-  <div id="btAudioModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
-    <div class="bg-slate-900 border border-teal-400/40 text-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
-      <div class="bg-gradient-to-l from-teal-700 to-slate-800 px-5 py-3.5 flex items-center justify-between border-b border-white/10">
+  <div id="btAudioModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" dir="rtl">
+    <div class="bg-slate-900 border border-teal-400/40 text-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden my-auto">
+      <div class="bg-gradient-to-l from-teal-700 to-slate-800 px-4 sm:px-5 py-3 flex items-center justify-between border-b border-white/10 shrink-0">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-blue-500/25 border border-blue-300/40 flex items-center justify-center text-blue-200">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
@@ -5918,7 +5935,7 @@ ${principalApprovalHtml(item.principal)}
         <button type="button" id="btnCloseBtModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-lg leading-none flex items-center justify-center transition" title="إغلاق">×</button>
       </div>
 
-      <div class="p-4 sm:p-5 space-y-3.5 text-sm">
+      <div class="p-3.5 sm:p-4 space-y-3 text-sm overflow-y-auto flex-1">
         <!-- حالة المخرج الحالي -->
         <div class="bg-slate-800/90 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
@@ -5956,7 +5973,7 @@ ${principalApprovalHtml(item.principal)}
         <!-- ملاحظة التوافق والإقران -->
         <div class="bg-slate-800/60 border border-slate-700 rounded-xl p-3 text-[11px] leading-relaxed text-slate-300">
           <div class="font-bold text-amber-300 mb-1">💡 طريقة التوصيل السريعة:</div>
-          <div>1) قم بإقران سماعة البلوتوث مرة واحدة من <span class="font-bold text-white">إعدادات البلوتوث في ويندوز أو الجوال</span>.</div>
+          <div>1) قم بإقران وتوصيل سماعة البلوتوث أولاً من ويندوز (<span class="font-bold text-white" dir="ltr">Win + K</span> أو إعدادات البلوتوث)، ثم اضغط <span class="font-bold text-white">«تحديث ↻»</span> أعلاه لتظهر في القائمة.</div>
           <div>2) في متصفح <span class="font-bold text-white">Chrome أو Edge</span> على الكمبيوتر، اختر السماعة من القائمة أعلاه ثم اضغط «اختبار الصوت».</div>
           <div>3) في متصفح <span class="font-bold text-white">Safari / الآيفون</span>، يتحول صوت التنبيه تلقائياً للسماعة فور اتصالها من مركز التحكم أو إعدادات الجهاز.</div>
         </div>
