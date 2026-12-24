@@ -523,7 +523,7 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="btnAutoDistribute" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm px-4 py-2 rounded-lg flex items-center gap-1.5">
-              <i data-lucide="shuffle" class="w-4 h-4"></i><span>توزيع آلي متوازن (6 لجان)</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>اعتماد التوزيع المعتمد (6 لجان)</span>
             </button>
             <button type="button" id="btnPrintCommitteeRoll" class="bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm px-4 py-2 rounded-lg flex items-center gap-1.5">
               <i data-lucide="printer" class="w-4 h-4"></i><span>طباعة كشف المناداة (نموذج 31)</span>
@@ -557,6 +557,51 @@
             <span class="text-teal-200 block">الإجمالي الرسمي (نور)</span>
             <strong class="text-lg">214 طالباً</strong>
             <span class="text-[11px] text-teal-100 block">8 فصول • 4 أقسام • 3 صفوف</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-extrabold text-teal-900">التوزيع المعتمد رسمياً على اللجان الست (214 مقعداً • أرقام الجلوس 001–214)</span>
+            <span class="text-[11px] text-slate-600">اللجنة الأولى: كامل 3ث/1 + كامل 2ث/1 (86 ≤ 100) • اللجان 2–6: دمج الصفوف الثلاثة</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-[11px]">
+            <div class="bg-teal-50 border border-teal-200 rounded-lg p-2">
+              <div class="font-extrabold text-teal-900">اللجنة الأولى (86)</div>
+              <div class="text-slate-600">الساحة الداخلية</div>
+              <div class="text-teal-800 font-bold mt-0.5">001 – 086</div>
+              <div class="text-slate-500">3ث/1: 44 • 2ث/1: 42</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="font-extrabold text-slate-900">اللجنة الثانية (26)</div>
+              <div class="text-slate-600">قاعة دراسية</div>
+              <div class="text-blue-800 font-bold mt-0.5">087 – 112</div>
+              <div class="text-slate-500">3ث: 7 • 2ث: 8 • 1ث: 11</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="font-extrabold text-slate-900">اللجنة الثالثة (26)</div>
+              <div class="text-slate-600">قاعة دراسية</div>
+              <div class="text-blue-800 font-bold mt-0.5">113 – 138</div>
+              <div class="text-slate-500">3ث: 7 • 2ث: 8 • 1ث: 11</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="font-extrabold text-slate-900">اللجنة الرابعة (26)</div>
+              <div class="text-slate-600">قاعة دراسية</div>
+              <div class="text-blue-800 font-bold mt-0.5">139 – 164</div>
+              <div class="text-slate-500">3ث: 7 • 2ث: 8 • 1ث: 11</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-2">
+              <div class="font-extrabold text-slate-900">اللجنة الخامسة (25)</div>
+              <div class="text-slate-600">قاعة دراسية</div>
+              <div class="text-blue-800 font-bold mt-0.5">165 – 189</div>
+              <div class="text-slate-500">3ث: 6 • 2ث: 9 • 1ث: 10</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2">
+              <div class="font-extrabold text-emerald-900">اللجنة السادسة (25)</div>
+              <div class="text-slate-600">قاعة هادئة</div>
+              <div class="text-emerald-800 font-bold mt-0.5">190 – 214</div>
+              <div class="text-slate-500">3ث: 6 • 2ث: 9 • 1ث: 10 (تشمل عوق بصري)</div>
+            </div>
           </div>
         </div>
 
@@ -1667,13 +1712,62 @@ function doGet(e) {
         { id: 7, title: "قرار (7): تكليف إعداد الأسئلة وتصويرها وتغليفها", members: "معلم كل مقرر دراسي تحت إشراف لجنة التحكم والضبط" }
       ];
 
+      // التوزيع المعتمد: اللجنة الأولى = كامل 3ث/1 + كامل 2ث/1 (الساحة الداخلية، ≤100)
+      // اللجان 2–6 = توزيع متوازن لجميع الصفوف الثلاثة مع أولوية العوق البصري للجنة السادسة (قاعة هادئة)
+      function applyApprovedDistribution(list) {
+        const restCommittees = COMMITTEE_NAMES.slice(1); // الثانية إلى السادسة
+        const c1 = [];
+        const specialSupport = [];
+        const g3Rest = [];
+        const g2Rest = [];
+        const g1Rest = [];
+
+        list.forEach(s => {
+          const cls = String(s.className || '');
+          const isSupport = cls.includes('عوق') || cls.includes('بصري') || cls.includes('مساندة');
+          if (isSupport) {
+            specialSupport.push(s);
+          } else if (cls.includes('ثالث') && cls.includes('1')) {
+            c1.push(s);
+          } else if (cls.includes('ثاني') && (cls.includes('1') || !cls.includes('2'))) {
+            c1.push(s);
+          } else if (cls.includes('ثالث')) {
+            g3Rest.push(s);
+          } else if (cls.includes('ثاني')) {
+            g2Rest.push(s);
+          } else {
+            g1Rest.push(s);
+          }
+        });
+
+        // اللجنة الأولى (الساحة الداخلية) لا تتجاوز 100 مقعد
+        c1.slice(0, 100).forEach(s => { s.committee = COMMITTEE_NAMES[0]; });
+        c1.slice(100).forEach(s => { g2Rest.push(s); });
+
+        // طلاب المساندة / العوق البصري في اللجنة السادسة (قاعة هادئة)
+        specialSupport.forEach(s => { s.committee = COMMITTEE_NAMES[5]; });
+
+        // توزيع الصفوف الثلاثة بالتوازن على اللجان 2–6 (مع إعطاء أفضلية التوازن للجنة 6 بعد المساندة)
+        const assignBalanced = (arr, startOffset = 0) => {
+          arr.forEach((s, i) => {
+            s.committee = restCommittees[(i + startOffset) % restCommittees.length];
+          });
+        };
+        assignBalanced(g3Rest, 0);
+        assignBalanced(g2Rest, 0);
+        assignBalanced(g1Rest, 0);
+
+        return list;
+      }
+
       function buildInitialStudents() {
-        return VERIFIED_STUDENTS.map((s, idx) => ({
+        const list = VERIFIED_STUDENTS.map(s => ({
           id: s.id,
           name: s.name,
           className: s.className,
-          committee: COMMITTEE_NAMES[idx % COMMITTEE_NAMES.length]
+          committee: COMMITTEE_NAMES[0]
         }));
+        return applyApprovedDistribution(list);
       }
 
       function buildInitialHandoffs() {
@@ -3017,12 +3111,12 @@ function doGet(e) {
       document.getElementById('studentCommitteeFilter').addEventListener('change', renderStudents);
 
       document.getElementById('btnAutoDistribute').addEventListener('click', () => {
-        state.students.forEach((s, i) => {
-          s.committee = COMMITTEE_NAMES[i % COMMITTEE_NAMES.length];
-        });
+        applyApprovedDistribution(state.students);
+        state.committeeVenues = getDefaultCommitteeVenues();
         saveState();
         renderStudents();
-        showToast('تم إعادة توزيع الـ 187 طالباً بالتساوي على اللجان الست');
+        if (typeof renderCommitteeVenuesEditor === 'function') renderCommitteeVenuesEditor();
+        showToast('تم اعتماد التوزيع المعتمد: اللجنة الأولى (3ث/1 + 2ث/1) واللجان 2–6 مدمجة ومتوازنة');
       });
 
       document.getElementById('btnPrintCommitteeRoll').addEventListener('click', () => {
@@ -4527,12 +4621,12 @@ ${principalApprovalHtml(item.principal)}
 
       function getDefaultCommitteeVenues() {
         return {
-          'اللجنة الأولى': { venue: 'الساحة الداخلية', seats: 100 },
-          'اللجنة الثانية': { venue: 'مقر اللجنة الثانية', seats: 30 },
-          'اللجنة الثالثة': { venue: 'مقر اللجنة الثالثة', seats: 30 },
-          'اللجنة الرابعة': { venue: 'مقر اللجنة الرابعة', seats: 25 },
-          'اللجنة الخامسة': { venue: 'مقر اللجنة الخامسة', seats: 20 },
-          'اللجنة السادسة': { venue: 'مقر اللجنة السادسة', seats: 15 }
+          'اللجنة الأولى': { venue: 'الساحة الداخلية', seats: 86 },
+          'اللجنة الثانية': { venue: 'قاعة دراسية', seats: 26 },
+          'اللجنة الثالثة': { venue: 'قاعة دراسية', seats: 26 },
+          'اللجنة الرابعة': { venue: 'قاعة دراسية', seats: 26 },
+          'اللجنة الخامسة': { venue: 'قاعة دراسية', seats: 25 },
+          'اللجنة السادسة': { venue: 'قاعة هادئة', seats: 25 }
         };
       }
 
