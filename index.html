@@ -1232,6 +1232,10 @@ function doGet(e) {
           <button type="button" id="btnTestVoiceSample" class="bg-slate-900/70 hover:bg-slate-800 border border-white/25 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg transition">
             تجربة الصوت 🔊
           </button>
+          <button type="button" id="btnBluetoothAudio" class="bg-blue-700 hover:bg-blue-600 border border-blue-400/60 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition" title="توصيل واختيار سماعة بلوتوث لإخراج صوت التنبيه">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
+            <span id="btnBluetoothAudioLabel">بلوتوث الصوت</span>
+          </button>
           <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>مباشر</span>
@@ -4905,6 +4909,86 @@ ${principalApprovalHtml(item.principal)}
 
       // نغمة نداء المطارات الدافئة (4 نغمات رنين متناغمة مع صدى خفيف)
       const EMBEDDED_CHIME_AUDIO = "data:audio/mpeg;base64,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sV0WIzlMOHIaQ1Sj/gf/82DE8yShuhijQugAAcQm4MP4YCGVsHbMpSygtlATjV5V+v/kSMWhee9lbT4BXe/YXA4IBya8mnn1rULDXRhMNaz7//r//+9+3hbqSytSYSi9bnK/475W3qm1llll/////f////+X2ae3Xt4S/KWX6SxclnN67V/GrvH8eVv1Tf//////z///5//9JjbnK9PZp7de3hL9WL9JYuX/82LE7z90DjlFjOABj9ZZay3rdX8cd463yt8JDFChyUtVQ6qhZ8tuO2hFIpJYBYEnWl1t5olE5gQgSBsWrkkQRFfJIiqUxkqORJjORJMXcta1asrTF2AlCNEShKPrrVvW61rWtrK361xp72VvsrXRgNP/38RKPby36zpLEqzv4i6jwi/+JVurOiV31HiOIkxBTUUzLjEwMFVVVVVV//NixIEcwZ24A8lgAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zYsRvAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82DEcAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82LEbwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NixG8AAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zYsRvAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82DEcAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82LEbwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NixG8AAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zYsRvAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82DEcAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/82LEbwAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NixG8AAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";
+      // إدارة مخرج الصوت وسماعة البلوتوث (Audio Output Devices API / setSinkId)
+      const AUDIO_SINK_STORAGE_KEY = 'qiya_audio_sink_v1';
+      let selectedAudioSinkId = '';
+      let selectedAudioSinkLabel = '';
+
+      function loadSavedAudioSink() {
+        try {
+          const raw = localStorage.getItem(AUDIO_SINK_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.id === 'string') {
+            selectedAudioSinkId = parsed.id;
+            selectedAudioSinkLabel = parsed.label || '';
+          }
+        } catch (e) {}
+      }
+
+      function saveAudioSink(id, label) {
+        selectedAudioSinkId = id || '';
+        selectedAudioSinkLabel = label || '';
+        try {
+          if (selectedAudioSinkId) {
+            localStorage.setItem(AUDIO_SINK_STORAGE_KEY, JSON.stringify({ id: selectedAudioSinkId, label: selectedAudioSinkLabel }));
+          } else {
+            localStorage.removeItem(AUDIO_SINK_STORAGE_KEY);
+          }
+        } catch (e) {}
+        updateBluetoothAudioUI();
+      }
+
+      async function applyAudioSink(audioEl) {
+        if (!audioEl) return;
+        try {
+          if (selectedAudioSinkId && typeof audioEl.setSinkId === 'function') {
+            await audioEl.setSinkId(selectedAudioSinkId);
+          }
+        } catch (e) {
+          console.warn('setSinkId fallback to default output:', e);
+        }
+      }
+
+      function isLikelyBluetoothDevice(label) {
+        return /bluetooth|\bbt\b|speaker|airpods|jbl|sony|bose|anker|soundcore|headset|earbuds|wireless|سماعة|بلوتوث|مكبر/i.test(label || '');
+      }
+
+      function updateBluetoothAudioUI() {
+        const btn = document.getElementById('btnBluetoothAudio');
+        const lbl = document.getElementById('btnBluetoothAudioLabel');
+        const activeTxt = document.getElementById('btCurrentOutputText');
+        const badge = document.getElementById('btStatusBadge');
+        const displayLabel = selectedAudioSinkId
+          ? (selectedAudioSinkLabel || 'سماعة خارجية محددة')
+          : 'السماعة الافتراضية للجهاز';
+        const shortLabel = displayLabel.length > 18 ? displayLabel.slice(0, 17) + '…' : displayLabel;
+
+        if (btn && lbl) {
+          if (selectedAudioSinkId) {
+            btn.className = 'bg-emerald-600 hover:bg-emerald-500 border border-emerald-300/70 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition';
+            lbl.textContent = 'بلوتوث: ' + shortLabel;
+            btn.title = 'مخرج الصوت النشط: ' + displayLabel + ' (اضغط للتغيير أو الاختبار)';
+          } else {
+            btn.className = 'bg-blue-700 hover:bg-blue-600 border border-blue-400/60 text-white font-bold text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow transition';
+            lbl.textContent = 'بلوتوث الصوت';
+            btn.title = 'توصيل واختيار سماعة بلوتوث لإخراج صوت التنبيه';
+          }
+        }
+        if (activeTxt) activeTxt.textContent = displayLabel;
+        if (badge) {
+          if (selectedAudioSinkId) {
+            badge.textContent = 'مربوط';
+            badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+          } else {
+            badge.textContent = 'افتراضي';
+            badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 border border-slate-500/50';
+          }
+        }
+      }
+
+      loadSavedAudioSink();
+
       let currentChimeAudio = null;
 
       function playSchoolChime(pattern = 'airport') {
@@ -4914,9 +4998,12 @@ ${principalApprovalHtml(item.principal)}
               currentChimeAudio.pause();
               currentChimeAudio.currentTime = 0;
             }
-            currentChimeAudio = new Audio(EMBEDDED_CHIME_AUDIO);
-            currentChimeAudio.volume = 1.0;
-            currentChimeAudio.play().catch(() => {});
+            const audio = new Audio(EMBEDDED_CHIME_AUDIO);
+            audio.volume = 1.0;
+            currentChimeAudio = audio;
+            applyAudioSink(audio).finally(() => {
+              audio.play().catch(() => {});
+            });
             return;
           }
         } catch (e) {}
@@ -4935,9 +5022,12 @@ ${principalApprovalHtml(item.principal)}
               currentVoiceAudio.pause();
               currentVoiceAudio.currentTime = 0;
             }
-            currentVoiceAudio = new Audio(src);
-            currentVoiceAudio.volume = 1.0;
-            currentVoiceAudio.play().catch(() => speakAlertArabic(fallbackText));
+            const vAudio = new Audio(src);
+            vAudio.volume = 1.0;
+            currentVoiceAudio = vAudio;
+            applyAudioSink(vAudio).finally(() => {
+              vAudio.play().catch(() => speakAlertArabic(fallbackText));
+            });
             return;
           } catch (e) {}
         }
@@ -5598,7 +5688,285 @@ ${principalApprovalHtml(item.principal)}
       })();
 
       initAll();
+
+      (function initQiyaBluetoothAudio() {
+      function showBtFeedback(msg, tone) {
+        const box = document.getElementById('btFeedbackMsg');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('hidden', 'bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200', 'bg-amber-500/15', 'border-amber-400/40', 'text-amber-200', 'bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
+        if (tone === 'ok') {
+          box.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+        } else if (tone === 'err') {
+          box.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
+        } else {
+          box.classList.add('bg-amber-500/15', 'border-amber-400/40', 'text-amber-200');
+        }
+      }
+
+      async function renderAudioOutputDevices() {
+        const listEl = document.getElementById('btDeviceList');
+        const showNamesBtn = document.getElementById('btnBtShowNames');
+        if (!listEl) return;
+
+        const supportsEnum = !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices);
+        const supportsSink = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+
+        if (!supportsEnum) {
+          listEl.innerHTML = '<div class="text-amber-200 text-center py-3 leading-relaxed">هذا المتصفح لا يدعم عرض قائمة السماعات.<br>يمكنك توصيل سماعة البلوتوث من إعدادات الجهاز وسينتقل الصوت إليها تلقائياً.</div>';
+          return;
+        }
+
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const outputs = devices.filter(d => d.kind === 'audiooutput');
+          const hasHiddenLabels = outputs.some(d => !d.label);
+          if (showNamesBtn) {
+            showNamesBtn.classList.toggle('hidden', !hasHiddenLabels);
+          }
+
+          if (!outputs.length) {
+            listEl.innerHTML = '<div class="text-slate-400 text-center py-3 leading-relaxed">لم يعرض المتصفح مخارج صوت بعد.<br>تأكد من تشغيل سماعة البلوتوث واقترانها بالجهاز، أو اضغط «اختيار سماعة بلوتوث مباشرة».</div>';
+            return;
+          }
+
+          listEl.innerHTML = '';
+          outputs.forEach((dev, idx) => {
+            const rawLabel = dev.label || (dev.deviceId === 'default' ? 'السماعة الافتراضية للجهاز' : ('مخرج صوت #' + (idx + 1)));
+            const isBt = (typeof isLikelyBluetoothDevice === 'function') && isLikelyBluetoothDevice(rawLabel);
+            const isSelected = (typeof selectedAudioSinkId !== 'undefined') && ((selectedAudioSinkId && dev.deviceId === selectedAudioSinkId) || (!selectedAudioSinkId && dev.deviceId === 'default'));
+
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full text-right px-3 py-2 rounded-lg border flex items-center justify-between gap-2 transition ' +
+              (isSelected
+                ? 'bg-emerald-600/25 border-emerald-400/60 text-emerald-100'
+                : 'bg-slate-800/70 hover:bg-slate-800 border-white/10 text-slate-100');
+
+            const left = document.createElement('div');
+            left.className = 'flex items-center gap-2 min-w-0';
+            const icon = document.createElement('span');
+            icon.textContent = isBt ? '🎧' : '🔊';
+            const name = document.createElement('span');
+            name.className = 'font-bold truncate';
+            name.textContent = rawLabel;
+            left.appendChild(icon);
+            left.appendChild(name);
+
+            const tag = document.createElement('span');
+            tag.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ' +
+              (isSelected
+                ? 'bg-emerald-500 text-slate-950'
+                : isBt ? 'bg-blue-500/25 text-blue-200 border border-blue-400/40' : 'bg-slate-700 text-slate-300');
+            tag.textContent = isSelected ? 'نشط' : (isBt ? 'بلوتوث' : 'اختيار');
+
+            row.appendChild(left);
+            row.appendChild(tag);
+            row.addEventListener('click', () => {
+              if (!supportsSink) {
+                showBtFeedback('هذا المتصفح لا يسمح بتبديل السماعة من داخل الصفحة. يرجى اختيار سماعة البلوتوث من إعدادات الصوت في جهازك.', 'warn');
+                return;
+              }
+              if (dev.deviceId === 'default') {
+                saveAudioSink('', '');
+                showBtFeedback('تم إرجاع الصوت إلى السماعة الافتراضية للجهاز.', 'ok');
+              } else {
+                saveAudioSink(dev.deviceId, rawLabel);
+                showBtFeedback('تم ربط صوت التنبيه بالسماعة: ' + rawLabel, 'ok');
+              }
+              renderAudioOutputDevices();
+            });
+            listEl.appendChild(row);
+          });
+
+          if (!supportsSink) {
+            showBtFeedback('متصفحك الحالي لا يدعم توجيه مخرج الصوت برمجياً (setSinkId). استخدم Chrome أو Edge على الكمبيوتر، أو اضبط السماعة من نظام الجهاز.', 'warn');
+          }
+        } catch (err) {
+          listEl.innerHTML = '<div class="text-rose-200 text-center py-3">تعذر قراءة قائمة مخارج الصوت من المتصفح.</div>';
+        }
+      }
+
+      function openBtModal() {
+        const modal = document.getElementById('btAudioModal');
+        if (!modal) return;
+        if (typeof updateBluetoothAudioUI === 'function') updateBluetoothAudioUI();
+        modal.classList.remove('hidden');
+        renderAudioOutputDevices();
+      }
+
+      function closeBtModal() {
+        const modal = document.getElementById('btAudioModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function bind() {
+        if (typeof updateBluetoothAudioUI === 'function') updateBluetoothAudioUI();
+        const btnOpen = document.getElementById('btnBluetoothAudio');
+        const btnClose = document.getElementById('btnCloseBtModal');
+        const btnDone = document.getElementById('btnBtDone');
+        const modal = document.getElementById('btAudioModal');
+        const btnRefresh = document.getElementById('btnBtRefresh');
+        const btnShowNames = document.getElementById('btnBtShowNames');
+        const btnPickNative = document.getElementById('btnBtPickNative');
+        const btnTest = document.getElementById('btnBtTestSound');
+        const btnReset = document.getElementById('btnBtResetDefault');
+
+        if (btnOpen) btnOpen.addEventListener('click', openBtModal);
+        if (btnClose) btnClose.addEventListener('click', closeBtModal);
+        if (btnDone) btnDone.addEventListener('click', closeBtModal);
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeBtModal();
+          });
+        }
+        if (btnRefresh) btnRefresh.addEventListener('click', () => {
+          showBtFeedback('تم تحديث قائمة مخارج الصوت.', 'ok');
+          renderAudioOutputDevices();
+        });
+        if (btnShowNames) {
+          btnShowNames.addEventListener('click', async () => {
+            try {
+              if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              stream.getTracks().forEach(t => t.stop());
+              showBtFeedback('تم إظهار أسماء السماعات المتصلة.', 'ok');
+              renderAudioOutputDevices();
+            } catch (e) {
+              showBtFeedback('لم يتم منح صلاحية إظهار أسماء الأجهزة. يمكنك استخدام زر «اختيار سماعة بلوتوث مباشرة».', 'warn');
+            }
+          });
+        }
+        if (btnPickNative) {
+          btnPickNative.addEventListener('click', async () => {
+            if (navigator.mediaDevices && typeof navigator.mediaDevices.selectAudioOutput === 'function') {
+              try {
+                const chosen = await navigator.mediaDevices.selectAudioOutput();
+                if (chosen && chosen.deviceId) {
+                  saveAudioSink(chosen.deviceId, chosen.label || 'سماعة بلوتوث محددة');
+                  showBtFeedback('تم توصيل صوت التنبيه بالسماعة: ' + (chosen.label || 'سماعة خارجية'), 'ok');
+                  renderAudioOutputDevices();
+                }
+              } catch (e) {
+                if (e && e.name === 'NotAllowedError') {
+                  showBtFeedback('تم إلغاء اختيار السماعة.', 'warn');
+                } else {
+                  showBtFeedback('تعذر فتح نافذة الاختيار المباشر. اختر السماعة من القائمة أدناه.', 'warn');
+                }
+              }
+            } else {
+              showBtFeedback('نافذة الاختيار المباشر غير مدعومة في هذا المتصفح. اختر السماعة من القائمة أدناه أو من إعدادات البلوتوث في جهازك.', 'warn');
+              renderAudioOutputDevices();
+            }
+          });
+        }
+        if (btnTest) {
+          btnTest.addEventListener('click', () => {
+            try {
+              if (typeof audioAlertsEnabled !== 'undefined' && !audioAlertsEnabled) {
+                const tBtn = document.getElementById('btnToggleAudioAlerts');
+                if (tBtn) tBtn.click();
+              }
+              if (typeof playSchoolChime === 'function') {
+                playSchoolChime('airport');
+                showBtFeedback('تم إرسال نغمة الاختبار إلى مخرج الصوت المحدد.', 'ok');
+              }
+            } catch (e) {
+              showBtFeedback('تعذر تشغيل نغمة الاختبار.', 'err');
+            }
+          });
+        }
+        if (btnReset) {
+          btnReset.addEventListener('click', () => {
+            saveAudioSink('', '');
+            showBtFeedback('تم إرجاع مخرج الصوت إلى السماعة الافتراضية للجهاز.', 'ok');
+            renderAudioOutputDevices();
+          });
+        }
+
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+          navigator.mediaDevices.addEventListener('devicechange', () => {
+            if (modal && !modal.classList.contains('hidden')) {
+              renderAudioOutputDevices();
+            }
+          });
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bind);
+      } else {
+        bind();
+      }
+    })();
     })();
   </script>
+
+  <!-- نافذة اختيار وتوصيل سماعة بلوتوث لإخراج صوت التنبيه -->
+  <div id="btAudioModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" dir="rtl">
+    <div class="bg-slate-900 border border-teal-400/40 text-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="bg-gradient-to-l from-teal-700 to-slate-800 px-5 py-3.5 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-500/25 border border-blue-300/40 flex items-center justify-center text-blue-200">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"></polyline></svg>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-sm sm:text-base">توصيل سماعة بلوتوث لصوت التنبيه</h3>
+            <p class="text-[11px] text-teal-100/80">توجيه نغمة المدرسة والنداء الصوتي إلى السماعة الخارجية</p>
+          </div>
+        </div>
+        <button type="button" id="btnCloseBtModal" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-lg leading-none flex items-center justify-center transition" title="إغلاق">×</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-3.5 text-sm">
+        <!-- حالة المخرج الحالي -->
+        <div class="bg-slate-800/90 border border-white/10 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[11px] text-slate-400 font-bold">مخرج الصوت النشط حالياً</div>
+            <div id="btCurrentOutputText" class="font-extrabold text-emerald-300 text-xs sm:text-sm truncate mt-0.5">السماعة الافتراضية للجهاز</div>
+          </div>
+          <span id="btStatusBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 border border-slate-500/50 shrink-0">افتراضي</span>
+        </div>
+
+        <!-- أزرار الإجراءات السريعة -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btnBtPickNative" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow transition">
+            <span>اختيار سماعة بلوتوث مباشرة</span>
+          </button>
+          <button type="button" id="btnBtTestSound" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow transition">
+            <span>اختبار الصوت على السماعة 🔊</span>
+          </button>
+        </div>
+
+        <!-- قائمة السماعات المتصلة -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-300">السماعات ومخارج الصوت المكتشفة</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnBtShowNames" class="hidden text-[11px] bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-bold px-2 py-1 rounded-lg transition">إظهار أسماء السماعات</button>
+              <button type="button" id="btnBtRefresh" class="text-[11px] bg-slate-700 hover:bg-slate-600 text-white font-bold px-2.5 py-1 rounded-lg transition">تحديث ↻</button>
+            </div>
+          </div>
+          <div id="btDeviceList" class="bg-slate-950/60 border border-white/10 rounded-xl p-2 max-h-48 overflow-y-auto space-y-1.5 text-xs">
+            <div class="text-slate-400 text-center py-3">اضغط «تحديث» لعرض السماعات المتصلة بالجهاز…</div>
+          </div>
+          <div id="btFeedbackMsg" class="hidden text-[11px] font-bold rounded-lg px-3 py-2 border"></div>
+        </div>
+
+        <!-- ملاحظة التوافق والإقران -->
+        <div class="bg-slate-800/60 border border-slate-700 rounded-xl p-3 text-[11px] leading-relaxed text-slate-300">
+          <div class="font-bold text-amber-300 mb-1">💡 طريقة التوصيل السريعة:</div>
+          <div>1) قم بإقران سماعة البلوتوث مرة واحدة من <span class="font-bold text-white">إعدادات البلوتوث في ويندوز أو الجوال</span>.</div>
+          <div>2) في متصفح <span class="font-bold text-white">Chrome أو Edge</span> على الكمبيوتر، اختر السماعة من القائمة أعلاه ثم اضغط «اختبار الصوت».</div>
+          <div>3) في متصفح <span class="font-bold text-white">Safari / الآيفون</span>، يتحول صوت التنبيه تلقائياً للسماعة فور اتصالها من مركز التحكم أو إعدادات الجهاز.</div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" id="btnBtResetDefault" class="text-xs text-slate-300 hover:text-white underline transition">إرجاع للسماعة الافتراضية</button>
+          <button type="button" id="btnBtDone" class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-4 py-2 rounded-lg transition">تم</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
