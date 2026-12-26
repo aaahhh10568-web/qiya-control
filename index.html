@@ -1295,10 +1295,11 @@ function doGet(e) {
           </div>
 
           <div class="space-y-2 bg-rose-50/70 border border-rose-200 rounded-xl p-3">
-            <div class="text-xs font-extrabold text-rose-900">إرسال نداء عاجل لشاشة العرض:</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="text-xs font-extrabold text-rose-900">إرسال نداء صوتي ومرئي باسم المعلم لشاشة العرض:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="calloutTeacherInput" type="text" placeholder="اسم المعلم / الملاحظ (مثال: محمد الحارثي)" class="border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white font-bold" />
               <select id="calloutCommitteeSelect" class="border border-rose-300 rounded-lg px-2.5 py-2 text-xs bg-white font-bold">
-                <option value="">عام (جميع اللجان)</option>
+                <option value="">غرفة الكنترول / عام</option>
                 <option value="اللجنة الأولى">اللجنة الأولى</option>
                 <option value="اللجنة الثانية">اللجنة الثانية</option>
                 <option value="اللجنة الثالثة">اللجنة الثالثة</option>
@@ -1306,10 +1307,14 @@ function doGet(e) {
                 <option value="اللجنة الخامسة">اللجنة الخامسة</option>
                 <option value="اللجنة السادسة">اللجنة السادسة</option>
               </select>
-              <input id="calloutTextInput" type="text" placeholder="مثال: مطلوب ملاحظ احتياط" class="sm:col-span-2 border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white font-semibold" />
             </div>
+            <input id="calloutTextInput" type="text" placeholder="الرسالة (اختياري — مثال: يرجى التوجه إلى اللجنة الآن)" class="w-full border border-rose-300 rounded-lg px-3 py-2 text-xs bg-white font-semibold" />
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-rose-900 cursor-pointer pt-0.5">
+              <input id="calloutWithVoice" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded" />
+              <span>🔊 تشغيل نداء صوتي تلقائي باسم المعلم (نغمة تنبيه + نطق عربي)</span>
+            </label>
             <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" id="btnSendLiveCallout" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition">إظهار النداء على الشاشة</button>
+              <button type="button" id="btnSendLiveCallout" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition">إرسال النداء الصوتي</button>
               <button type="button" id="btnClearLiveCallout" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs px-3 py-1.5 rounded-lg transition">إخفاء النداء</button>
             </div>
           </div>
@@ -1317,7 +1322,10 @@ function doGet(e) {
           <div class="space-y-2 bg-blue-50/70 border border-blue-200 rounded-xl p-3">
             <div class="text-xs font-extrabold text-blue-900">نص الشريط التوجيهي المتحرك أسفل شاشة العرض:</div>
             <textarea id="liveTickerInput" rows="2" class="w-full border border-blue-300 rounded-lg px-3 py-2 text-xs bg-white font-semibold" placeholder="اكتب رسائل وتوجيهات الطلاب والملاحظين..."></textarea>
-            <button type="button" id="btnSaveTickerText" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition">حفظ وتحديث الشريط</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btnSaveTickerText" class="bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition">حفظ وتحديث الشريط</button>
+              <button type="button" id="btnSpeakTickerNow" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs px-3.5 py-1.5 rounded-lg transition">🔊 إذاعة التوجيهات صوتياً الآن</button>
+            </div>
           </div>
         </div>
       </div>
@@ -6478,23 +6486,52 @@ ${principalApprovalHtml(item.principal)}
         });
       }
 
+      let lastSpokenCalloutId = 0;
+
+      function playTeacherCalloutAudio(spokenText) {
+        if (!spokenText) return;
+        try {
+          if (typeof playSchoolChime === 'function') {
+            playSchoolChime('airport');
+          }
+        } catch (e) {}
+        setTimeout(() => {
+          try {
+            if (typeof speakAlertArabic === 'function') {
+              speakAlertArabic(spokenText);
+            } else if ('speechSynthesis' in window) {
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(spokenText);
+              u.lang = 'ar-SA';
+              u.rate = 0.92;
+              window.speechSynthesis.speak(u);
+            }
+          } catch (e) {}
+        }, 1600);
+      }
+
       function applyLiveVisualEnhancements() {
         ensureExecutiveState();
-        // 1) Ticker text
+        // 1) Ticker text (صامت دائماً — نص فقط)
         const tEl = document.getElementById('dispTickerText');
         if (tEl && state.liveTickerText) tEl.textContent = state.liveTickerText;
 
-        // 2) Live urgent callout banner
+        // 2) Live urgent callout banner + voice by teacher name
         const cBanner = document.getElementById('dispCalloutBanner');
         const cText = document.getElementById('dispCalloutText');
         const cBadge = document.getElementById('dispCalloutComBadge');
         if (cBanner && cText) {
-          if (state.liveCallout && state.liveCallout.active && state.liveCallout.text) {
-            cText.textContent = state.liveCallout.text;
+          if (state.liveCallout && state.liveCallout.active && (state.liveCallout.text || state.liveCallout.teacher)) {
+            cText.textContent = state.liveCallout.text || ('الأستاذ ' + state.liveCallout.teacher);
             if (cBadge) {
-              cBadge.textContent = state.liveCallout.committee || 'جميع اللجان';
+              cBadge.textContent = state.liveCallout.committee || 'الكنترول';
             }
             cBanner.classList.remove('hidden');
+            const cid = Number(state.liveCallout.id || 0);
+            if (state.liveCallout.withVoice && cid > 0 && cid !== lastSpokenCalloutId) {
+              lastSpokenCalloutId = cid;
+              playTeacherCalloutAudio(state.liveCallout.spokenText || cText.textContent);
+            }
           } else {
             cBanner.classList.add('hidden');
           }
@@ -6668,17 +6705,44 @@ ${principalApprovalHtml(item.principal)}
           });
         }
 
+        const btnSpeakTicker = document.getElementById('btnSpeakTickerNow');
+        if (btnSpeakTicker && tickerInp) {
+          btnSpeakTicker.addEventListener('click', () => {
+            const msg = tickerInp.value.trim() || state.liveTickerText || DEFAULT_TICKER_MSG;
+            playTeacherCalloutAudio(msg);
+            if (typeof showToast === 'function') showToast('جاري إذاعة التوجيهات صوتياً...');
+          });
+        }
+
         const btnSendCallout = document.getElementById('btnSendLiveCallout');
         const btnClearCallout = document.getElementById('btnClearLiveCallout');
         if (btnSendCallout) {
           btnSendCallout.addEventListener('click', () => {
+            const teacher = (document.getElementById('calloutTeacherInput')?.value || '').trim();
             const com = document.getElementById('calloutCommitteeSelect').value;
-            const txt = document.getElementById('calloutTextInput').value.trim();
-            if (!txt) { alert('اكتب نص النداء أولاً.'); return; }
-            state.liveCallout = { active: true, committee: com, text: txt };
+            const rawMsg = document.getElementById('calloutTextInput').value.trim();
+            const withVoice = !!document.getElementById('calloutWithVoice')?.checked;
+            if (!teacher && !rawMsg) {
+              alert('اكتب اسم المعلم أو نص النداء أولاً.');
+              return;
+            }
+            const dest = com || 'مقر الكنترول';
+            const bodyMsg = rawMsg || (`يرجى التوجه إلى ${dest} الآن`);
+            const displayTxt = teacher ? `الأستاذ ${teacher} — ${bodyMsg}` : bodyMsg;
+            const spokenTxt = teacher
+              ? `نداء عاجل. الأستاذ ${teacher}. ${bodyMsg}`
+              : `نداء عاجل. ${bodyMsg}`;
+            const callId = Date.now();
+            state.liveCallout = { active: true, id: callId, teacher, committee: com, text: displayTxt, spokenText: spokenTxt, withVoice };
             saveState();
+            if (withVoice) {
+              lastSpokenCalloutId = callId;
+              playTeacherCalloutAudio(spokenTxt);
+            }
             applyLiveVisualEnhancements();
-            if (typeof showToast === 'function') showToast('تم إرسال النداء العاجل لشاشة العرض');
+            if (typeof showToast === 'function') {
+              showToast(withVoice ? 'تم إرسال النداء الصوتي باسم المعلم' : 'تم إظهار النداء النصي على الشاشة');
+            }
           });
         }
         if (btnClearCallout) {
