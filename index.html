@@ -20,7 +20,9 @@
       border-color: #0f766e;
       box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
     }
+    @page { size: A4 portrait; margin: 4mm; }
     @media print {
+      html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
       body > *:not(#printArea) { display: none !important; }
       .no-print { display: none !important; }
       #printArea {
@@ -102,6 +104,9 @@
         </button>
         <button type="button" data-tab="students" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-transparent hover:bg-white/10 transition flex items-center gap-1.5">
           <i data-lucide="users" class="w-4 h-4"></i><span>اللجان والطلاب (214)</span>
+        </button>
+        <button type="button" data-tab="schedules" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-transparent hover:bg-white/10 transition flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i><span>جداول الاختبارات</span>
         </button>
         <button type="button" data-tab="incidents" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold border border-transparent hover:bg-white/10 transition flex items-center gap-1.5">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i><span>الحالات اليومية</span>
@@ -242,6 +247,16 @@
               <i data-lucide="eraser" class="w-4 h-4"></i><span>مسح الكشف</span>
             </button>
           </div>
+        </div>
+
+        <div class="bg-teal-50/90 border border-teal-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="flex items-center gap-2 shrink-0 text-teal-900 font-bold text-xs sm:text-sm">
+            <i data-lucide="calendar-check" class="w-4 h-4 text-teal-700"></i>
+            <span>اختيار المادة من جدول الاختبارات الرسمي:</span>
+          </div>
+          <select id="quickExamScheduleSelect" class="flex-1 border border-teal-300 rounded-lg px-3 py-2 text-xs sm:text-sm bg-white font-bold text-slate-800">
+            <option value="">— اختر اليوم / الفترة / المادة لتعبئة التاريخ والوقت تلقائياً —</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -1192,6 +1207,24 @@ function doGet(e) {
   var row = sheet.getRange(sheet.getLastRow(), 1, 1, 5).getValues()[0];
   return ContentService.createTextOutput(JSON.stringify({ timestamp: row[0], term: row[1], handoffs: JSON.parse(row[2]), envelopes: JSON.parse(row[3]) })).setMimeType(ContentService.MimeType.JSON);
 }</pre>
+      </div>
+    </section>
+
+    <!-- تبويب جداول الاختبارات النهائية الرسمية -->
+    <section id="tab-schedules" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">جداول الاختبارات النهائية المعتمدة — الفصل الدراسي الأول (الدور الأول) 1448هـ</h2>
+            <p class="text-xs text-slate-500">ثانوية قيا (بنين - نظام المسارات) • اضغط «تفعيل» أمام أي مادة لضبط اليوم والتاريخ والفترة والوقت تلقائياً في الكنترول وشاشة العرض</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btnPrintAllSchedules" class="bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-lg flex items-center gap-1.5 shadow">
+              <i data-lucide="printer" class="w-4 h-4"></i><span>طباعة الجداول الرسمية (3 صفحات)</span>
+            </button>
+          </div>
+        </div>
+        <div id="officialSchedulesContainer" class="space-y-5"></div>
       </div>
     </section>
 
@@ -3358,7 +3391,7 @@ function doGet(e) {
             alert('لا يوجد طلاب في التصفية الحالية لطباعة ملصقاتهم.');
             return;
           }
-          const PER_PAGE = 18;
+          const PER_PAGE = 8;
           let pagesHtml = '';
           for (let i = 0; i < list.length; i += PER_PAGE) {
             const chunk = list.slice(i, i + PER_PAGE);
@@ -3369,37 +3402,39 @@ function doGet(e) {
               const loc = getCommitteeVenueLabel(s.committee);
               const trackText = s.track ? `${s.grade || s.className} — ${s.track}` : (s.grade || s.className || '');
               return `
-                <div style="border:1.4px dashed ${theme.fg};border-radius:7px;overflow:hidden;background:#fff;height:40mm;display:flex;flex-direction:column;break-inside:avoid;">
-                  <div style="display:flex;align-items:center;justify-content:space-between;background:${theme.bg};border-bottom:1px solid ${theme.fg};padding:2px 5px;">
-                    <img src="${LOGO_MINISTRY}" style="height:16px;width:auto;" />
-                    <div style="font-size:8.2px;font-weight:800;color:#0f172a;text-align:center;flex:1;">ثانوية قيا — 1448هـ</div>
-                    <img src="${LOGO_SCHOOL}" style="height:20px;width:20px;object-fit:contain;border-radius:50%;" />
+                <div style="border:2px dashed ${theme.fg};border-radius:10px;overflow:hidden;background:#fff;height:66mm;display:flex;flex-direction:column;break-inside:avoid;box-sizing:border-box;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:${theme.bg};border-bottom:2px solid ${theme.fg};padding:5px 8px;">
+                    <img src="${LOGO_MINISTRY}" style="height:26px;width:auto;" />
+                    <div style="font-size:11px;font-weight:900;color:#0f172a;text-align:center;flex:1;line-height:1.25;">
+                      ثانوية قيا (نظام المسارات)<br><span style="font-size:9.5px;color:${theme.fg};">الاختبارات النهائية — 1448هـ</span>
+                    </div>
+                    <img src="${LOGO_SCHOOL}" style="height:30px;width:30px;object-fit:contain;border-radius:50%;" />
                   </div>
-                  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;gap:2px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;background:${theme.fg};color:#fff;border-radius:5px;padding:2.5px 6px;">
-                      <span style="font-size:7.5px;font-weight:700;opacity:.92;">رقم الجلوس</span>
-                      <span style="font-size:11.5px;font-weight:800;font-family:monospace;letter-spacing:0.3px;direction:ltr;white-space:nowrap;">${seatNum}</span>
+                  <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;gap:5px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;background:${theme.fg};color:#fff;border-radius:8px;padding:6px 10px;">
+                      <span style="font-size:12px;font-weight:800;">رقم الجلوس</span>
+                      <span style="font-size:21px;font-weight:900;font-family:monospace;letter-spacing:0.6px;direction:ltr;white-space:nowrap;">${seatNum}</span>
                     </div>
-                    <div style="font-size:9px;font-weight:800;color:#0f172a;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(s.name)}</div>
-                    <div style="display:flex;justify-content:space-between;font-size:7.6px;color:#334155;font-weight:700;">
+                    <div style="font-size:14.5px;font-weight:900;color:#0f172a;line-height:1.3;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;">${escapeHtml(s.name)}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#1e293b;font-weight:800;border-top:1px dashed #cbd5e1;padding-top:4px;">
                       <span style="font-family:monospace;direction:ltr;">هوية: ${idNum}</span>
-                      <span style="color:${theme.fg};">${escapeHtml(s.committee || 'غير محدد')}</span>
+                      <span style="color:#fff;background:${theme.fg};padding:1.5px 8px;border-radius:6px;font-size:11.5px;">${escapeHtml(s.committee || 'غير محدد')}</span>
                     </div>
-                    <div style="display:flex;justify-content:space-between;font-size:7.3px;color:#475569;">
-                      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:65%;">${escapeHtml(trackText)}</span>
-                      <span style="font-weight:700;">${escapeHtml(loc)}</span>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#334155;font-weight:700;">
+                      <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66%;">${escapeHtml(trackText)}</span>
+                      <span style="font-weight:800;color:${theme.fg};">${escapeHtml(loc)}</span>
                     </div>
                   </div>
                 </div>`;
             }).join('');
-            const empties = '<div style="border:1px dashed #e2e8f0;border-radius:7px;height:40mm;background:#fafafa;"></div>'.repeat(PER_PAGE - chunk.length);
+            const empties = '<div style="border:1.5px dashed #e2e8f0;border-radius:10px;height:66mm;background:#fafafa;box-sizing:border-box;"></div>'.repeat(PER_PAGE - chunk.length);
             const titleLabel = (comFilter && comFilter !== 'all') ? comFilter : 'جميع اللجان';
             pagesHtml += `
-              <div style="${i + PER_PAGE < list.length ? 'page-break-after:always;' : ''}padding:2px;">
-                <div style="font-size:10.5px;font-weight:800;color:#064e3b;text-align:center;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:4px 8px;margin-bottom:6px;">
-                  ملصقات أرقام الجلوس الرسمية (${escapeHtml(titleLabel)}) — بطاقات ${i + 1} إلى ${i + chunk.length} من ${list.length} (قصّ على الخطوط المتقطعة)
+              <div style="${i + PER_PAGE < list.length ? 'page-break-after:always;' : ''}padding:2px;box-sizing:border-box;">
+                <div style="font-size:12px;font-weight:900;color:#064e3b;text-align:center;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:8px;padding:5px 10px;margin-bottom:4mm;">
+                  ملصقات أرقام الجلوس الرسمية (${escapeHtml(titleLabel)}) — بطاقات ${i + 1} إلى ${i + chunk.length} من ${list.length} (كبيرة وواضحة • قصّ على الخطوط المتقطعة)
                 </div>
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2.8mm;direction:rtl;">
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4mm;direction:rtl;">
                   ${cards}${empties}
                 </div>
               </div>`;
@@ -3429,61 +3464,64 @@ function doGet(e) {
             const tint = bgTints[idx] || '#f0fdfa';
             const loc = (typeof getCommitteeVenueLabel === 'function') ? getCommitteeVenueLabel(cn) : (COMMITTEE_LOC_MAP[cn] || 'قاعة اختبار');
             const isLast = idx === orderedNames.length - 1;
-            const g1Note = g1s > 0 ? `<div style="font-size:13px;font-weight:700;color:#b45309;margin-top:6px;">(${g1} عام + ${g1s} عوق بصري)</div>` : '';
-            const g2Note = g2s > 0 ? `<div style="font-size:13px;font-weight:700;color:#b45309;margin-top:6px;">(${g2} عام + ${g2s} عوق بصري)</div>` : '';
+            const g1Note = g1s > 0 ? `<div style="font-size:15px;font-weight:800;color:#b45309;margin-top:8px;">(${g1} عام + ${g1s} عوق بصري)</div>` : '';
+            const g2Note = g2s > 0 ? `<div style="font-size:15px;font-weight:800;color:#b45309;margin-top:8px;">(${g2} عام + ${g2s} عوق بصري)</div>` : '';
             return `
-              <div style="direction:rtl;${isLast ? '' : 'page-break-after:always;'}min-height:262mm;border:4px solid ${clr};border-radius:18px;padding:18px 22px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;break-inside:avoid;">
+              <div style="direction:rtl;${isLast ? '' : 'page-break-after:always;'}width:100%;height:286mm;min-height:286mm;border:7px solid ${clr};border-radius:14px;padding:0;background:#fff;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden;break-inside:avoid;">
+                <!-- الرأس الرسمي الكامل -->
                 <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid ${clr};padding-bottom:14px;margin-bottom:22px;">
-                    <img src="${LOGO_MINISTRY}" style="height:64px;width:auto;" />
-                    <div style="text-align:center;flex:1;line-height:1.5;padding:0 10px;">
-                      <div style="font-size:15px;font-weight:700;color:#334155;">المملكة العربية السعودية — وزارة التعليم</div>
-                      <div style="font-size:15px;font-weight:700;color:#475569;">الإدارة العامة للتعليم بمحافظة الطائف</div>
-                      <div style="font-size:19px;font-weight:800;color:${clr};">ثانوية قيا (بنين - نظام المسارات) — 1448هـ</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;background:${tint};border-bottom:4px solid ${clr};padding:18px 24px;">
+                    <img src="${LOGO_MINISTRY}" style="height:78px;width:auto;" />
+                    <div style="text-align:center;flex:1;line-height:1.45;padding:0 14px;">
+                      <div style="font-size:17px;font-weight:800;color:#1e293b;">المملكة العربية السعودية — وزارة التعليم</div>
+                      <div style="font-size:17px;font-weight:700;color:#334155;">الإدارة العامة للتعليم بمحافظة الطائف</div>
+                      <div style="font-size:23px;font-weight:900;color:${clr};">ثانوية قيا (بنين - نظام المسارات) — 1448هـ</div>
                     </div>
-                    <img src="${LOGO_SCHOOL}" style="height:76px;width:76px;object-fit:contain;border-radius:50%;" />
+                    <img src="${LOGO_SCHOOL}" style="height:90px;width:90px;object-fit:contain;border-radius:50%;" />
                   </div>
 
-                  <div style="background:${clr};color:#fff;border-radius:16px;padding:24px 16px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.08);">
-                    <div style="font-size:56px;font-weight:900;line-height:1.15;letter-spacing:0.5px;">${escapeHtml(cn)}</div>
-                    <div style="font-size:24px;font-weight:700;margin-top:10px;opacity:0.96;">المقر: ${escapeHtml(loc)}</div>
+                  <div style="background:${clr};color:#fff;padding:34px 20px;text-align:center;">
+                    <div style="font-size:70px;font-weight:900;line-height:1.1;letter-spacing:0.5px;">${escapeHtml(cn)}</div>
+                    <div style="display:inline-block;margin-top:14px;font-size:28px;font-weight:800;background:rgba(255,255,255,0.18);border:2px solid rgba(255,255,255,0.55);border-radius:12px;padding:6px 28px;">المقر: ${escapeHtml(loc)}</div>
                   </div>
                 </div>
 
-                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px;padding:24px 0;">
-                  <div style="font-size:24px;font-weight:800;color:#0f172a;text-align:center;border-bottom:2.5px dashed ${clr};padding-bottom:8px;min-width:260px;">
+                <!-- الوسط: الأعداد الضخمة تملأ كامل الصفحة -->
+                <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:30px;padding:24px 22px;">
+                  <div style="font-size:28px;font-weight:900;color:#0f172a;text-align:center;border-bottom:3.5px dashed ${clr};padding-bottom:10px;min-width:340px;">
                     توزيع أعداد الطلاب حسب الصف
                   </div>
 
-                  <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:center;">
-                    <div style="background:${tint};border:3px solid ${clr};border-radius:16px;padding:26px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:190px;">
-                      <div style="font-size:21px;font-weight:800;color:#0f172a;margin-bottom:10px;">الأول الثانوي</div>
-                      <div style="font-size:80px;font-weight:900;color:${clr};line-height:1;">${total1}</div>
-                      <div style="font-size:17px;font-weight:700;color:#475569;margin-top:8px;">طالب</div>
+                  <div style="width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;text-align:center;">
+                    <div style="background:${tint};border:4px solid ${clr};border-radius:20px;padding:34px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:260px;box-sizing:border-box;">
+                      <div style="font-size:25px;font-weight:900;color:#0f172a;margin-bottom:14px;">الأول الثانوي</div>
+                      <div style="font-size:112px;font-weight:900;color:${clr};line-height:1;">${total1}</div>
+                      <div style="font-size:20px;font-weight:800;color:#475569;margin-top:12px;">طالب</div>
                       ${g1Note}
                     </div>
-                    <div style="background:${tint};border:3px solid ${clr};border-radius:16px;padding:26px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:190px;">
-                      <div style="font-size:21px;font-weight:800;color:#0f172a;margin-bottom:10px;">الثاني الثانوي</div>
-                      <div style="font-size:80px;font-weight:900;color:${clr};line-height:1;">${total2}</div>
-                      <div style="font-size:17px;font-weight:700;color:#475569;margin-top:8px;">طالب</div>
+                    <div style="background:${tint};border:4px solid ${clr};border-radius:20px;padding:34px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:260px;box-sizing:border-box;">
+                      <div style="font-size:25px;font-weight:900;color:#0f172a;margin-bottom:14px;">الثاني الثانوي</div>
+                      <div style="font-size:112px;font-weight:900;color:${clr};line-height:1;">${total2}</div>
+                      <div style="font-size:20px;font-weight:800;color:#475569;margin-top:12px;">طالب</div>
                       ${g2Note}
                     </div>
-                    <div style="background:${tint};border:3px solid ${clr};border-radius:16px;padding:26px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:190px;">
-                      <div style="font-size:21px;font-weight:800;color:#0f172a;margin-bottom:10px;">الثالث الثانوي</div>
-                      <div style="font-size:80px;font-weight:900;color:${clr};line-height:1;">${total3}</div>
-                      <div style="font-size:17px;font-weight:700;color:#475569;margin-top:8px;">طالب</div>
+                    <div style="background:${tint};border:4px solid ${clr};border-radius:20px;padding:34px 12px;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:260px;box-sizing:border-box;">
+                      <div style="font-size:25px;font-weight:900;color:#0f172a;margin-bottom:14px;">الثالث الثانوي</div>
+                      <div style="font-size:112px;font-weight:900;color:${clr};line-height:1;">${total3}</div>
+                      <div style="font-size:20px;font-weight:800;color:#475569;margin-top:12px;">طالب</div>
                     </div>
                   </div>
 
-                  <div style="width:100%;max-width:460px;background:#0f172a;color:#fff;border-radius:14px;padding:16px 24px;text-align:center;margin-top:6px;">
-                    <span style="font-size:22px;font-weight:700;opacity:0.9;">إجمالي طلاب اللجنة: </span>
-                    <span style="font-size:38px;font-weight:900;color:#34d399;margin:0 8px;">${group.length}</span>
-                    <span style="font-size:22px;font-weight:700;opacity:0.9;">طالباً</span>
+                  <div style="width:100%;background:#0f172a;color:#fff;border-radius:16px;padding:20px 28px;text-align:center;box-sizing:border-box;">
+                    <span style="font-size:28px;font-weight:800;opacity:0.95;">إجمالي طلاب اللجنة: </span>
+                    <span style="font-size:52px;font-weight:900;color:#34d399;margin:0 12px;">${group.length}</span>
+                    <span style="font-size:28px;font-weight:800;opacity:0.95;">طالباً</span>
                   </div>
                 </div>
 
-                <div style="border-top:2px solid #cbd5e1;padding-top:12px;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#334155;font-weight:700;">
-                  <span>الاختبارات النهائية — نظام نور</span>
+                <!-- التذييل الرسمي الكامل -->
+                <div style="background:${tint};border-top:3px solid ${clr};padding:16px 26px;display:flex;justify-content:space-between;align-items:center;font-size:16px;color:#0f172a;font-weight:800;">
+                  <span>الاختبارات النهائية — الفصل الأول 1448هـ (نظام نور)</span>
                   <span>مدير المدرسة: عبدالهادي ساعد الحارثي</span>
                 </div>
               </div>`;
@@ -4541,7 +4579,255 @@ ${principalApprovalHtml(item.principal)}
             if (parsed && Array.isArray(parsed.students)) {
               state = Object.assign(state, parsed);
               saveState();
-              initAll();
+        
+      // ==================== جداول الاختبارات النهائية الرسمية (1448هـ) ====================
+      const OFFICIAL_EXAM_SCHEDULES = [
+        {
+          id: 'g1',
+          grade: 'الصف الأول الثانوي',
+          track: 'السنة المشتركة — نظام المسارات',
+          color: '#0f766e',
+          bg: '#f0fdfa',
+          rows: [
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الأولى', subject: 'الرياضيات', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الثانية', subject: 'الكفايات اللغوية', startTime: '10:00', entryTime: '09:45', endTime: '12:00', startDisp: '10:00 ص', endDisp: '12:00 م', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الاثنين', date: '1448/07/26هـ', dateDisp: '26/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الكيمياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الثلاثاء', date: '1448/07/27هـ', dateDisp: '27/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'اللغة الإنجليزية', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأربعاء', date: '1448/07/28هـ', dateDisp: '28/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الأحياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' }
+          ]
+        },
+        {
+          id: 'g2',
+          grade: 'الصف الثاني الثانوي',
+          track: 'المسار العام — نظام المسارات',
+          color: '#1d4ed8',
+          bg: '#eff6ff',
+          rows: [
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الأولى', subject: 'الرياضيات', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الثانية', subject: 'الكفايات اللغوية', startTime: '10:00', entryTime: '09:45', endTime: '12:00', startDisp: '10:00 ص', endDisp: '12:00 م', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الاثنين', date: '1448/07/26هـ', dateDisp: '26/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الكيمياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الثلاثاء', date: '1448/07/27هـ', dateDisp: '27/07/1448 هـ', period: 'الفترة الأولى', subject: 'اللغة الإنجليزية', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الثلاثاء', date: '1448/07/27هـ', dateDisp: '27/07/1448 هـ', period: 'الفترة الثانية', subject: 'الأحياء', startTime: '10:00', entryTime: '09:45', endTime: '12:00', startDisp: '10:00 ص', endDisp: '12:00 م', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأربعاء', date: '1448/07/28هـ', dateDisp: '28/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الفيزياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' }
+          ]
+        },
+        {
+          id: 'g3',
+          grade: 'الصف الثالث الثانوي',
+          track: 'المسار العام — نظام المسارات',
+          color: '#065f46',
+          bg: '#ecfdf5',
+          rows: [
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الأولى', subject: 'الرياضيات', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأحد', date: '1448/07/25هـ', dateDisp: '25/07/1448 هـ', period: 'الفترة الثانية', subject: 'علم الأرض والفضاء', startTime: '10:00', entryTime: '09:45', endTime: '12:00', startDisp: '10:00 ص', endDisp: '12:00 م', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الاثنين', date: '1448/07/26هـ', dateDisp: '26/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الكيمياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الثلاثاء', date: '1448/07/27هـ', dateDisp: '27/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'اللغة الإنجليزية', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' },
+            { day: 'الأربعاء', date: '1448/07/28هـ', dateDisp: '28/07/1448 هـ', period: 'فترة واحدة (الأولى)', subject: 'الفيزياء', startTime: '07:30', entryTime: '07:15', endTime: '09:30', startDisp: '7:30 ص', endDisp: '9:30 ص', durationMin: 120, durationLabel: 'ساعتان' }
+          ]
+        }
+      ];
+
+      function buildUniqueExamSessions() {
+        const map = new Map();
+        OFFICIAL_EXAM_SCHEDULES.forEach(sch => {
+          sch.rows.forEach(r => {
+            const key = `${r.date}|${r.startTime}|${r.period.includes('الثانية') ? 'الفترة الثانية' : 'الفترة الأولى'}`;
+            if (!map.has(key)) {
+              map.set(key, {
+                day: r.day,
+                date: r.date,
+                dateDisp: r.dateDisp,
+                period: r.period.includes('الثانية') ? 'الفترة الثانية' : 'الفترة الأولى',
+                entryTime: r.entryTime,
+                startTime: r.startTime,
+                endTime: r.endTime,
+                startDisp: r.startDisp,
+                endDisp: r.endDisp,
+                durationMin: r.durationMin,
+                subjects: new Set(),
+                grades: new Set()
+              });
+            }
+            const entry = map.get(key);
+            entry.subjects.add(r.subject);
+            entry.grades.add(sch.grade.replace('الصف ', ''));
+          });
+        });
+        return Array.from(map.values()).map(e => ({
+          ...e,
+          subjectsText: Array.from(e.subjects).join(' / '),
+          gradesText: Array.from(e.grades).join('، ')
+        }));
+      }
+
+      function applyExamSessionToControl(day, date, subject, period, entryTime, startTime, durationMin) {
+        const dEl = document.getElementById('handoffDay');
+        const dtEl = document.getElementById('handoffDate');
+        const sEl = document.getElementById('handoffSubject');
+        const pSel = document.getElementById('examPeriodSelect');
+        const eEl = document.getElementById('examEntryTime');
+        const stEl = document.getElementById('examStartTime');
+        const durSel = document.getElementById('examDurationSelect');
+        const custEl = document.getElementById('examCustomMinutes');
+
+        if (dEl) dEl.value = day;
+        if (dtEl) dtEl.value = date;
+        if (sEl) sEl.value = subject;
+        if (pSel) pSel.value = period.includes('الثانية') ? 'الفترة الثانية' : 'الفترة الأولى';
+        if (eEl) eEl.value = entryTime;
+        if (stEl) stEl.value = startTime;
+        if (durSel) {
+          const val = String(durationMin || 120);
+          if (['90', '120', '150', '180'].includes(val)) {
+            durSel.value = val;
+            if (custEl) custEl.classList.add('hidden');
+          } else {
+            durSel.value = 'custom';
+            if (custEl) { custEl.classList.remove('hidden'); custEl.value = val; }
+          }
+        }
+        if (typeof updateExamSchedulePreview === 'function') updateExamSchedulePreview();
+        if (!state.handoffMeta) state.handoffMeta = {};
+        state.handoffMeta.day = day;
+        state.handoffMeta.date = date;
+        state.handoffMeta.subject = subject;
+        state.handoffMeta.period = period.includes('الثانية') ? 'الفترة الثانية' : 'الفترة الأولى';
+        state.handoffMeta.entryTime = entryTime;
+        state.handoffMeta.startTime = startTime;
+        state.handoffMeta.durationMinutes = durationMin || 120;
+        saveState();
+        if (typeof renderDisplayMode === 'function') renderDisplayMode();
+      }
+
+      function initOfficialExamSchedules() {
+        const container = document.getElementById('officialSchedulesContainer');
+        const quickSel = document.getElementById('quickExamScheduleSelect');
+        const sessions = buildUniqueExamSessions();
+
+        if (quickSel) {
+          quickSel.innerHTML = '<option value="">— اختر اليوم / الفترة / المادة لتعبئة التاريخ والوقت تلقائياً —</option>' +
+            sessions.map((s, idx) =>
+              `<option value="${idx}">${escapeHtml(s.day)} (${escapeHtml(s.dateDisp)}) — ${escapeHtml(s.period)} (${escapeHtml(s.startDisp)} - ${escapeHtml(s.endDisp)}) : ${escapeHtml(s.subjectsText)}</option>`
+            ).join('');
+          quickSel.addEventListener('change', () => {
+            const idx = quickSel.value;
+            if (idx === '') return;
+            const s = sessions[Number(idx)];
+            if (!s) return;
+            applyExamSessionToControl(s.day, s.date, s.subjectsText, s.period, s.entryTime, s.startTime, s.durationMin);
+          });
+        }
+
+        if (container) {
+          container.innerHTML = OFFICIAL_EXAM_SCHEDULES.map(sch => {
+            const rowsHtml = sch.rows.map((r, rIdx) => `
+              <tr class="border-b border-slate-200 hover:bg-slate-50 transition">
+                <td class="py-2.5 px-3 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(r.day)}<div class="text-[11px] font-bold text-slate-500">${escapeHtml(r.dateDisp)}</div></td>
+                <td class="py-2.5 px-3 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.period)}</td>
+                <td class="py-2.5 px-3 font-black text-slate-900">${escapeHtml(r.subject)}</td>
+                <td class="py-2.5 px-3 font-bold text-slate-700 whitespace-nowrap">${escapeHtml(r.startDisp)} — ${escapeHtml(r.endDisp)}</td>
+                <td class="py-2.5 px-3 font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(r.durationLabel)}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                  <button type="button" data-sch-id="${sch.id}" data-row-idx="${rIdx}" class="btn-activate-exam-row bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition">
+                    تفعيل في الكنترول
+                  </button>
+                </td>
+              </tr>`).join('');
+            return `
+              <div class="rounded-2xl overflow-hidden border-2 shadow-sm" style="border-color:${sch.color};">
+                <div class="px-4 py-3 text-white flex flex-wrap items-center justify-between gap-2" style="background:${sch.color};">
+                  <h3 class="text-base font-black">${escapeHtml(sch.grade)}</h3>
+                  <span class="text-xs font-bold bg-white/20 border border-white/40 px-3 py-0.5 rounded-full">${escapeHtml(sch.track)}</span>
+                </div>
+                <div class="overflow-x-auto bg-white">
+                  <table class="w-full text-right text-xs sm:text-sm">
+                    <thead style="background:${sch.bg};color:${sch.color};" class="font-extrabold border-b border-slate-200">
+                      <tr>
+                        <th class="py-2.5 px-3">اليوم والتاريخ</th>
+                        <th class="py-2.5 px-3">الفترة</th>
+                        <th class="py-2.5 px-3">المادة الدراسية</th>
+                        <th class="py-2.5 px-3">الوقت</th>
+                        <th class="py-2.5 px-3">الزمن</th>
+                        <th class="py-2.5 px-3 text-center">إجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                  </table>
+                </div>
+              </div>`;
+          }).join('');
+
+          container.querySelectorAll('.btn-activate-exam-row').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const sch = OFFICIAL_EXAM_SCHEDULES.find(x => x.id === btn.getAttribute('data-sch-id'));
+              if (!sch) return;
+              const r = sch.rows[Number(btn.getAttribute('data-row-idx'))];
+              if (!r) return;
+              applyExamSessionToControl(r.day, r.date, r.subject, r.period, r.entryTime, r.startTime, r.durationMin);
+              const handoffsTab = document.querySelector('.tab-btn[data-tab="handoffs"]');
+              if (handoffsTab) handoffsTab.click();
+            });
+          });
+        }
+
+        const btnPrintAll = document.getElementById('btnPrintAllSchedules');
+        if (btnPrintAll) {
+          btnPrintAll.addEventListener('click', () => {
+            const pages = OFFICIAL_EXAM_SCHEDULES.map((sch, idx) => {
+              const isLast = idx === OFFICIAL_EXAM_SCHEDULES.length - 1;
+              const trs = sch.rows.map(r => `
+                <tr>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 8px;font-weight:800;text-align:center;">${escapeHtml(r.day)}<br><span style="font-size:12px;color:#334155;">${escapeHtml(r.dateDisp)}</span></td>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 8px;font-weight:700;text-align:center;">${escapeHtml(r.period)}</td>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 10px;font-weight:900;font-size:16px;text-align:center;">${escapeHtml(r.subject)}</td>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 8px;font-weight:700;text-align:center;">${escapeHtml(r.startDisp)}</td>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 8px;font-weight:700;text-align:center;">${escapeHtml(r.endDisp)}</td>
+                  <td style="border:1.5px solid #94a3b8;padding:10px 8px;font-weight:700;text-align:center;">${escapeHtml(r.durationLabel)}</td>
+                </tr>`).join('');
+              return `
+                <div style="direction:rtl;${isLast ? '' : 'page-break-after:always;'}border:4px solid ${sch.color};border-radius:14px;padding:18px;background:#fff;box-sizing:border-box;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid ${sch.color};padding-bottom:12px;margin-bottom:14px;">
+                    <img src="${LOGO_MINISTRY}" style="height:64px;width:auto;" />
+                    <div style="text-align:center;flex:1;line-height:1.45;">
+                      <div style="font-size:15px;font-weight:800;">جدول الاختبارات النهائية — الفصل الدراسي الأول (الدور الأول) 1448 هـ</div>
+                      <div style="font-size:14px;font-weight:700;color:#475569;">الإدارة العامة للتعليم بمحافظة الطائف — ثانوية قيا (بنين - نظام المسارات)</div>
+                    </div>
+                    <img src="${LOGO_SCHOOL}" style="height:70px;width:70px;object-fit:contain;border-radius:50%;" />
+                  </div>
+                  <div style="background:${sch.color};color:#fff;border-radius:10px;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+                    <span style="font-size:20px;font-weight:900;">${escapeHtml(sch.grade)}</span>
+                    <span style="font-size:14px;font-weight:700;">${escapeHtml(sch.track)}</span>
+                  </div>
+                  <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                    <thead>
+                      <tr style="background:${sch.bg};color:${sch.color};">
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">اليوم والتاريخ</th>
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">الفترة</th>
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">المادة الدراسية</th>
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">من الساعة</th>
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">إلى الساعة</th>
+                        <th style="border:1.5px solid ${sch.color};padding:10px 8px;">الزمن</th>
+                      </tr>
+                    </thead>
+                    <tbody>${trs}</tbody>
+                  </table>
+                  <div style="margin-top:14px;background:#fef3c7;border:1.5px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:700;color:#78350f;">
+                    تنبيه: يبدأ دخول الطلاب للجان الفترة الأولى الساعة 7:15 صباحاً. ويُرجى الالتزام بالحضور المبكر والزي المدرسي وإحضار الأدوات اللازمة (قلم أزرق جاف).
+                  </div>
+                  <div style="margin-top:22px;display:flex;justify-content:space-between;font-size:13.5px;font-weight:800;color:#0f172a;text-align:center;">
+                    <div>وكيل الشؤون التعليمية<br><span style="font-weight:700;">محمد سعد الحارثي</span></div>
+                    <div style="border:1.5px dashed #94a3b8;border-radius:8px;padding:8px 26px;color:#64748b;">ختم المدرسة</div>
+                    <div>مدير المدرسة<br><span style="font-weight:700;">عبدالهادي ساعد الحارثي</span></div>
+                  </div>
+                </div>`;
+            }).join('');
+            openPrintModal(pages);
+          });
+        }
+      }
+      initOfficialExamSchedules();
+
+      initAll();
               showToast('تم استيراد النسخة الاحتياطية بنجاح');
             }
           } catch (err) {
