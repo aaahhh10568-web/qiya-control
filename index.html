@@ -1543,12 +1543,16 @@ function doGet(e) {
       </div>
 
       <!-- نداء مراقب / ملاحظ عاجل (يتحكم فيه من مركز القيادة اليومي) -->
-      <div id="dispCalloutBanner" class="hidden bg-gradient-to-l from-rose-700 via-rose-600 to-red-600 text-white rounded-xl px-4 py-2 shadow-2xl border-2 border-amber-300 flex items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-2.5 font-black text-sm lg:text-lg">
-          <span class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-[#06132b] text-xs lg:text-sm font-black">نداء عاجل</span>
-          <span id="dispCalloutText">—</span>
+      <div id="dispCalloutBanner" class="hidden bg-gradient-to-l from-rose-700 via-rose-600 to-red-600 text-white rounded-xl px-3.5 py-1.5 shadow-2xl border-2 border-amber-300 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 font-black text-xs lg:text-base min-w-0">
+          <span class="px-2 py-0.5 rounded-lg bg-amber-400 text-[#06132b] text-[11px] lg:text-xs font-black shrink-0">نداء عاجل</span>
+          <span id="dispCalloutText" class="truncate">—</span>
         </div>
-        <span id="dispCalloutComBadge" class="text-xs font-black bg-white/20 border border-white/40 px-2.5 py-0.5 rounded-full whitespace-nowrap"></span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="dispCalloutComBadge" class="text-[11px] font-black bg-white/20 border border-white/40 px-2 py-0.5 rounded-full whitespace-nowrap"></span>
+          <button type="button" id="btnReplayCalloutVoice" class="bg-amber-400 hover:bg-amber-300 text-[#06132b] text-[11px] font-black px-2.5 py-0.5 rounded-lg whitespace-nowrap transition" title="إعادة النداء الصوتي">🔊 إعادة النداء</button>
+          <button type="button" id="btnHideCalloutDisplay" class="bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg whitespace-nowrap transition">إخفاء</button>
+        </div>
       </div>
 
       <!-- شريط التوقيت والعد التنازلي -->
@@ -1646,6 +1650,7 @@ function doGet(e) {
           ثانوية قيا (بنين - نظام المسارات) • يُرجى الالتزام بالهدوء والانضباط داخل اللجان • يُمنع إدخال الجوالات والساعات الذكية إلى مقر الاختبار • إحضار قلم أزرق جاف فقط • مع تمنياتنا لجميع الطلاب بالتوفيق والنجاح
         </div>
       </div>
+      <button type="button" id="btnSpeakTickerDisplay" class="bg-sky-500 hover:bg-sky-400 text-[#06132b] font-black text-[10px] lg:text-xs px-2.5 py-1 shrink-0 z-10 shadow whitespace-nowrap transition" title="إذاعة نص الشريط التوجيهي صوتياً الآن">🔊 إذاعة</button>
     </div>
 
     <div class="max-w-[1920px] w-full mx-auto flex flex-wrap items-center justify-between gap-2 text-[10px] lg:text-[11px] text-blue-100/80 pt-1 border-t border-blue-300/20 shrink-0">
@@ -5002,7 +5007,7 @@ ${principalApprovalHtml(item.principal)}
           const stageBadges = HANDOFF_STAGES.map(st => {
             const cell = (state.handoffs[c] && state.handoffs[c][st.key]) || { done: false };
             if (cell.done) { doneStages++; cDone++; }
-            return `<div class="flex items-center justify-between px-2.5 py-1 rounded-lg text-[11px] lg:text-xs font-bold ${cell.done ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 border border-slate-200 text-slate-600'}">
+            return `<div class="flex items-center justify-between px-2 py-0.5 rounded-lg text-[10.5px] lg:text-[11.5px] font-bold leading-snug ${cell.done ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 border border-slate-200 text-slate-600'}">
               <span class="truncate">${escapeHtml(st.label)}</span>
               <span class="font-black px-2 py-0.5 rounded text-[10px] lg:text-[11px] shrink-0 mr-1 ${cell.done ? 'bg-white text-emerald-700' : 'bg-amber-100 text-amber-800'}">${cell.done ? 'مكتمل ✓' : 'انتظار'}</span>
             </div>`;
@@ -5016,14 +5021,14 @@ ${principalApprovalHtml(item.principal)}
           const displayStudentCount = realStudentsInCom > 0 ? realStudentsInCom : ((defsC[c] && defsC[c].seats) || 0);
           const pct = Math.round((cDone / HANDOFF_STAGES.length) * 100);
           return `<div class="bg-white rounded-xl overflow-hidden shadow-xl border-2 ${isFullDone ? 'border-emerald-500' : 'border-blue-200/80'} flex flex-col min-h-0">
-            <div class="px-3 py-1.5 flex items-center justify-between gap-2 ${isFullDone ? 'bg-emerald-600' : 'bg-gradient-to-l from-[#0d2b66] to-[#1a4696]'} text-white shrink-0">
+            <div class="px-3 py-1 flex items-center justify-between gap-2 ${isFullDone ? 'bg-emerald-600' : 'bg-gradient-to-l from-[#0d2b66] to-[#1a4696]'} text-white shrink-0">
               <div class="flex items-center gap-2 min-w-0">
                 <h3 class="text-base lg:text-lg font-black tracking-tight whitespace-nowrap">${escapeHtml(c)}</h3>
                 <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-white/20 border border-white/40 text-white whitespace-nowrap">${displayStudentCount} طالب</span>
               </div>
               <span class="text-xs lg:text-sm font-black px-2.5 py-0.5 rounded-lg tabular-nums ${isFullDone ? 'bg-white text-emerald-700' : 'bg-amber-400 text-[#06132b]'} shadow shrink-0">${pct}%</span>
             </div>
-            <div class="p-2.5 flex flex-col justify-between gap-1.5 flex-1 min-h-0">
+            <div class="px-2.5 py-1.5 flex flex-col justify-between gap-1 flex-1 min-h-0">
               <div class="flex flex-wrap items-center justify-between gap-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 shrink-0">
                 <div class="text-xs font-extrabold text-[#0d2b66]">الأوراق: <span class="text-sm font-black text-amber-600 tabular-nums">${totalPapers}</span></div>
                 <div class="flex items-center gap-1 text-[10px] lg:text-[11px] font-bold">
@@ -6488,26 +6493,50 @@ ${principalApprovalHtml(item.principal)}
 
       let lastSpokenCalloutId = 0;
 
+      function playFallbackChimeNotes() {
+        try {
+          const ctx = (typeof ensureAudioCtx === 'function') ? ensureAudioCtx() : new (window.AudioContext || window.webkitAudioContext)();
+          if (!ctx) return;
+          if (ctx.state === 'suspended') ctx.resume();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          const now = ctx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.22);
+            gain.gain.setValueAtTime(0.001, now + i * 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + i * 0.22 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.22);
+            osc.stop(now + i * 0.22 + 0.5);
+          });
+        } catch (e) {}
+      }
+
       function playTeacherCalloutAudio(spokenText) {
         if (!spokenText) return;
-        try {
-          if (typeof playSchoolChime === 'function') {
-            playSchoolChime('airport');
-          }
-        } catch (e) {}
+        playFallbackChimeNotes();
         setTimeout(() => {
           try {
-            if (typeof speakAlertArabic === 'function') {
-              speakAlertArabic(spokenText);
-            } else if ('speechSynthesis' in window) {
+            if ('speechSynthesis' in window) {
               window.speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(spokenText);
               u.lang = 'ar-SA';
               u.rate = 0.92;
+              u.pitch = 1.0;
+              u.volume = 1.0;
+              const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+              const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+              if (arVoice) u.voice = arVoice;
               window.speechSynthesis.speak(u);
+            } else if (typeof speakAlertArabic === 'function') {
+              speakAlertArabic(spokenText);
             }
           } catch (e) {}
-        }, 1600);
+        }, 950);
       }
 
       function applyLiveVisualEnhancements() {
@@ -6711,6 +6740,33 @@ ${principalApprovalHtml(item.principal)}
             const msg = tickerInp.value.trim() || state.liveTickerText || DEFAULT_TICKER_MSG;
             playTeacherCalloutAudio(msg);
             if (typeof showToast === 'function') showToast('جاري إذاعة التوجيهات صوتياً...');
+          });
+        }
+
+        const btnSpeakTickerDisp = document.getElementById('btnSpeakTickerDisplay');
+        if (btnSpeakTickerDisp) {
+          btnSpeakTickerDisp.addEventListener('click', () => {
+            const msg = (state.liveTickerText || '').trim() || DEFAULT_TICKER_MSG;
+            playTeacherCalloutAudio(msg);
+          });
+        }
+
+        const btnReplayCallout = document.getElementById('btnReplayCalloutVoice');
+        if (btnReplayCallout) {
+          btnReplayCallout.addEventListener('click', () => {
+            if (state.liveCallout && (state.liveCallout.spokenText || state.liveCallout.text || state.liveCallout.teacher)) {
+              const sTxt = state.liveCallout.spokenText || state.liveCallout.text || ('نداء عاجل. الأستاذ ' + state.liveCallout.teacher);
+              playTeacherCalloutAudio(sTxt);
+            }
+          });
+        }
+
+        const btnHideCalloutDisp = document.getElementById('btnHideCalloutDisplay');
+        if (btnHideCalloutDisp) {
+          btnHideCalloutDisp.addEventListener('click', () => {
+            state.liveCallout = { active: false, committee: '', text: '' };
+            saveState();
+            applyLiveVisualEnhancements();
           });
         }
 
