@@ -1660,7 +1660,7 @@ function doGet(e) {
         <span class="text-blue-100 font-semibold">برمجة وتصميم :</span>
         <span class="text-amber-300 font-black tracking-wide">أ.عادل الجعيد</span>
       </div>
-      <button type="button" id="btnExitDisplayMode" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold px-2.5 py-0.5 rounded-lg transition">العودة لوضع الإدارة</button>
+      <div class="flex items-center gap-2"><button type="button" id="btnToggleFullscreenDisplay" class="bg-amber-400 hover:bg-amber-300 text-[#06132b] font-black px-3 py-0.5 rounded-lg shadow transition whitespace-nowrap" title="إخفاء شريط المتصفح وتشغيل العرض بملء الشاشة">⛶ ملء الشاشة</button><button type="button" id="btnExitDisplayMode" class="bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold px-2.5 py-0.5 rounded-lg transition whitespace-nowrap">العودة لوضع الإدارة</button></div>
     </div>
   </section>
 
@@ -5845,6 +5845,34 @@ ${principalApprovalHtml(item.principal)}
 
       document.getElementById('btnExitDisplayMode').addEventListener('click', exitDisplayMode);
 
+      const btnFullscreenDisp = document.getElementById('btnToggleFullscreenDisplay');
+      const updateFullscreenBtnLabel = () => {
+        if (!btnFullscreenDisp) return;
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+        btnFullscreenDisp.textContent = isFs ? '✕ إنهاء ملء الشاشة' : '⛶ ملء الشاشة';
+      };
+      if (btnFullscreenDisp) {
+        btnFullscreenDisp.addEventListener('click', () => {
+          const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+          if (!isFs) {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (req) {
+              Promise.resolve(req.call(el)).then(updateFullscreenBtnLabel).catch(() => {
+                showToast('لتكبير العرض اضغط F11 أو فعّل «ملء الشاشة» من المتصفح');
+              });
+            } else {
+              showToast('المتصفح الحالي لا يدعم التكبير التلقائي — اضغط F11 أو استخدم متصفحاً حديثاً');
+            }
+          } else {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (exit) Promise.resolve(exit.call(document)).then(updateFullscreenBtnLabel).catch(() => {});
+          }
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenBtnLabel);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenBtnLabel);
+      }
+
       window.addEventListener('storage', e => {
         if (e.key === STORAGE_KEY && e.newValue) {
           try {
@@ -6518,25 +6546,42 @@ ${principalApprovalHtml(item.principal)}
 
       function playTeacherCalloutAudio(spokenText) {
         if (!spokenText) return;
-        playFallbackChimeNotes();
+        // استخدام نفس نغمة التنبيه الرسمية للمدرسة مع بديل تلقائي
+        try {
+          if (typeof playSchoolChime === 'function') {
+            playSchoolChime('airport');
+          } else {
+            playFallbackChimeNotes();
+          }
+        } catch (e) {
+          playFallbackChimeNotes();
+        }
+        // استخدام نفس دالة وإعدادات الصوت الاحتياطي الخاصة بالتنبيهات (speakAlertArabic)
         setTimeout(() => {
           try {
-            if ('speechSynthesis' in window) {
+            if (typeof speakAlertArabic === 'function') {
+              const prevSpeech = speechAlertsEnabled;
+              speechAlertsEnabled = true;
+              speakAlertArabic(spokenText);
+              speechAlertsEnabled = prevSpeech;
+            } else if ('speechSynthesis' in window) {
               window.speechSynthesis.cancel();
               const u = new SpeechSynthesisUtterance(spokenText);
-              u.lang = 'ar-SA';
-              u.rate = 0.92;
-              u.pitch = 1.0;
-              u.volume = 1.0;
               const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-              const arVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
-              if (arVoice) u.voice = arVoice;
+              const arVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ar'));
+              const femaleRe = /hoda|salma|zariyah|layla|amina|fatima|rana|leila|nour|google|female|هدى|سلمى|زارية|ليلى|أمينة|فاطمة|نور/i;
+              const maleRe = /naayf|shakir|hamed|tarik|maged|male|نايف|شاكر|حامد|طارق|ماجد/i;
+              const femaleVoice = arVoices.find(v => femaleRe.test(v.name) && !maleRe.test(v.name))
+                || arVoices.find(v => !maleRe.test(v.name))
+                || arVoices[0];
+              if (femaleVoice) u.voice = femaleVoice;
+              u.lang = (femaleVoice && femaleVoice.lang) ? femaleVoice.lang : 'ar-SA';
+              u.rate = 0.94;
+              u.pitch = (femaleVoice && femaleRe.test(femaleVoice.name)) ? 1.05 : 1.25;
               window.speechSynthesis.speak(u);
-            } else if (typeof speakAlertArabic === 'function') {
-              speakAlertArabic(spokenText);
             }
           } catch (e) {}
-        }, 950);
+        }, 2100);
       }
 
       function applyLiveVisualEnhancements() {
