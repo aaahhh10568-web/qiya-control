@@ -4663,11 +4663,8 @@ function doGet(e) {
                 receiptLink = `${basePortal}?r=${item.id}&gas=${encodeURIComponent(gasUrl)}`;
               }
             } else {
-              const bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
-              let bin = '';
-              bytes.forEach(b => { bin += String.fromCharCode(b); });
-              const encodedData = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-              receiptLink = `${basePortal}?mode=receipt&d=${encodeURIComponent(encodedData)}`;
+              const encodedData = await compressJsonToCompactToken(payloadObj);
+              receiptLink = `${basePortal}?d=${encodedData}`;
             }
             const lines = [
               'السلام عليكم ورحمة الله وبركاته',
@@ -4860,9 +4857,27 @@ ${principalApprovalHtml(item.principal)}
         return { subject: String(src.subject || '').trim(), rows };
       }
 
+      function normalizePersonNameForMatch(s) {
+        return String(s || '')
+          .replace(/^(الأستاذ|الاستاذ|أ\.|أ|د\.|د|م\.|م)\s*[\/:]?\s*/g, '')
+          .replace(/[إأآا]/g, 'ا')
+          .replace(/ة/g, 'ه')
+          .replace(/ى/g, 'ي')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
       function memberReceiptCellHtml(o, rowName) {
+        const cleanRow = String(rowName || '').trim();
+        if (!cleanRow) return '';
         if (o && o.confirmedBy) {
-          return `<div style="color:#065f46;font-weight:800;font-size:11.5px;line-height:1.4;">تم الاستلام إلكترونياً ✓${o.confirmedAt ? `<div style="font-size:10px;font-weight:600;color:#047857;">${escapeHtml(o.confirmedAt)}</div>` : ''}</div>`;
+          const normRow = normalizePersonNameForMatch(cleanRow);
+          const normConf = normalizePersonNameForMatch(o.confirmedBy);
+          const isGeneric = !normConf || normConf === 'عضو اللجنه' || normConf === 'عضو';
+          const isMatch = isGeneric || normRow === normConf || normRow.includes(normConf) || normConf.includes(normRow);
+          if (isMatch) {
+            return `<div style="color:#065f46;font-weight:800;font-size:11.5px;line-height:1.4;">تم الاستلام إلكترونياً ✓${o.confirmedAt ? `<div style="font-size:10px;font-weight:600;color:#047857;">${escapeHtml(o.confirmedAt)}</div>` : ''}</div>`;
+          }
         }
         return `<div style="color:#64748b;font-weight:600;font-size:10.5px;">بانتظار الاستلام الإلكتروني</div>`;
       }
@@ -5154,20 +5169,160 @@ ${principalApprovalHtml(item.principal)}
           </div>`;
       }
 
-      function encodeMinuteReceiptPayload(obj) {
-        const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      function bytesToB64Url(bytes) {
         let bin = '';
-        bytes.forEach(b => { bin += String.fromCharCode(b); });
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       }
 
-      function decodeMinuteReceiptPayload(b64url) {
+      function b64UrlToBytes(b64url) {
         let b64 = String(b64url || '').replace(/-/g, '+').replace(/_/g, '/');
         while (b64.length % 4) b64 += '=';
         const bin = atob(b64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return JSON.parse(new TextDecoder().decode(bytes));
+        return bytes;
+      }
+
+      async function compressJsonToCompactToken(obj) {
+        const rawBytes = new TextEncoder().encode(JSON.stringify(obj));
+        if (typeof CompressionStream === 'function') {
+          try {
+            const cs = new CompressionStream('deflate-raw');
+            const writer = cs.writable.getWriter();
+            writer.write(rawBytes);
+            writer.close();
+            const buf = await new Response(cs.readable).arrayBuffer();
+            const compBytes = new Uint8Array(buf);
+            if (compBytes.length < rawBytes.length) {
+              return 'z.' + bytesToB64Url(compBytes);
+            }
+          } catch (e) {}
+        }
+        return bytesToB64Url(rawBytes);
+      }
+
+      async function decompressCompactTokenToJson(token) {
+        const s = String(token || '');
+        if (s.startsWith('z.') && typeof DecompressionStream === 'function') {
+          const compBytes = b64UrlToBytes(s.slice(2));
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(compBytes);
+          writer.close();
+          const buf = await new Response(ds.readable).arrayBuffer();
+          return JSON.parse(new TextDecoder().decode(new Uint8Array(buf)));
+        }
+        return JSON.parse(new TextDecoder().decode(b64UrlToBytes(s)));
+      }
+
+      const COMPACT_GRADES = ['الأول الثانوي', 'الثاني الثانوي', 'الثالث الثانوي'];
+
+      function packMinuteCompact(rec) {
+        const decId = Number(rec.decisionId);
+        const defDec = (typeof DEFAULT_DECISIONS !== 'undefined' ? DEFAULT_DECISIONS : []).find(x => Number(x.id) === decId);
+        const packed = { v: 2, i: rec.id, d: decId, dt: rec.date || '' };
+        if (rec.recipientName && rec.recipientName !== 'عضو اللجنة') packed.n = rec.recipientName;
+        if (rec.term && rec.term !== 'الفصل الدراسي الأول') packed.t = rec.term;
+        if (rec.members && (!defDec || String(rec.members).trim() !== String(defDec.members).trim())) {
+          if (decId !== 4 && decId !== 6) packed.m = rec.members;
+        }
+        if (decId === 4 && rec.min4Data) {
+          const m4 = getMin4DataSafe(rec.min4Data);
+          const rows = m4.rows.map((r, idx) => {
+            if (!r.subject && !r.name && !r.grades.length && !r.classes && !r.correcting && !r.reviewing) return null;
+            let gm = 0;
+            COMPACT_GRADES.forEach((g, gi) => { if (r.grades.includes(g)) gm |= (1 << gi); });
+            const fm = (r.correcting ? 1 : 0) | (r.reviewing ? 2 : 0);
+            return [idx, r.subject, r.name, gm, r.classes, fm];
+          }).filter(Boolean);
+          if (rows.length) packed.m4 = rows;
+        }
+        if (decId === 6 && rec.min6Data) {
+          const m6 = getMin6DataSafe(rec.min6Data);
+          const rows = m6.rows.map((r, idx) => {
+            if (!r.name && !r.grade) return null;
+            const gi = COMPACT_GRADES.indexOf(r.grade) + 1;
+            return [idx, r.name, gi];
+          }).filter(Boolean);
+          if (m6.subject || rows.length) packed.m6 = [m6.subject, rows];
+        }
+        return packed;
+      }
+
+      function unpackMinuteCompact(p) {
+        if (!p || p.v !== 2) return p;
+        const decId = Number(p.d);
+        const defDec = (typeof DEFAULT_DECISIONS !== 'undefined' ? DEFAULT_DECISIONS : []).find(x => Number(x.id) === decId);
+        const out = {
+          id: p.i,
+          decisionId: decId,
+          title: defDec ? defDec.title : `محضر لجنة (${decId})`,
+          members: p.m || (defDec ? defDec.members : ''),
+          tasks: (typeof COMMITTEE_TASKS !== 'undefined' && COMMITTEE_TASKS[decId]) ? COMMITTEE_TASKS[decId] : ['تنفيذ المهام المعتمدة وفق دليل أعمال الاختبارات للعام الدراسي 1448هـ.'],
+          date: p.dt || '',
+          term: p.t || 'الفصل الدراسي الأول',
+          recipientName: p.n || 'عضو اللجنة'
+        };
+        if (decId === 4) {
+          const rows4 = Array.from({ length: 8 }, () => ({ subject: '', name: '', grades: [], classes: '', correcting: false, reviewing: false }));
+          if (Array.isArray(p.m4)) {
+            p.m4.forEach(item => {
+              const idx = Number(item[0]);
+              if (idx >= 0 && idx < 8) {
+                const gm = Number(item[3] || 0);
+                const fm = Number(item[5] || 0);
+                rows4[idx] = {
+                  subject: String(item[1] || ''),
+                  name: String(item[2] || ''),
+                  grades: COMPACT_GRADES.filter((_, gi) => gm & (1 << gi)),
+                  classes: String(item[4] || ''),
+                  correcting: Boolean(fm & 1),
+                  reviewing: Boolean(fm & 2)
+                };
+              }
+            });
+          }
+          out.min4Data = { rows: rows4 };
+          if (!p.m) {
+            const names = Array.from(new Set(rows4.map(r => r.name).filter(Boolean)));
+            if (names.length) out.members = names.join('، ');
+          }
+        }
+        if (decId === 6) {
+          const rows6 = Array.from({ length: 4 }, () => ({ name: '', grade: '' }));
+          let subj = '';
+          if (Array.isArray(p.m6)) {
+            subj = String(p.m6[0] || '');
+            if (Array.isArray(p.m6[1])) {
+              p.m6[1].forEach(item => {
+                const idx = Number(item[0]);
+                const gi = Number(item[2] || 0);
+                if (idx >= 0 && idx < 4) {
+                  rows6[idx] = {
+                    name: String(item[1] || ''),
+                    grade: (gi >= 1 && gi <= COMPACT_GRADES.length) ? COMPACT_GRADES[gi - 1] : ''
+                  };
+                }
+              });
+            }
+          }
+          out.min6Data = { subject: subj, rows: rows6 };
+          if (!p.m) {
+            const names = rows6.map(r => r.name).filter(Boolean);
+            if (names.length) out.members = names.join('، ');
+          }
+        }
+        return out;
+      }
+
+      async function encodeMinuteReceiptPayload(obj) {
+        return compressJsonToCompactToken(packMinuteCompact(obj));
+      }
+
+      async function decodeMinuteReceiptPayload(b64url) {
+        const parsed = await decompressCompactTokenToJson(b64url);
+        return unpackMinuteCompact(parsed);
       }
 
       function getCommitteeRecipientName() {
@@ -5284,9 +5439,9 @@ ${principalApprovalHtml(item.principal)}
             });
           } catch (err) {}
         }
-        const encoded = encodeMinuteReceiptPayload(payloadObj);
+        const encoded = await encodeMinuteReceiptPayload(payloadObj);
         const sep = basePortal.includes('?') ? '&' : '?';
-        const receiptLink = `${basePortal}${sep}mode=min_receipt&m=${encodeURIComponent(encoded)}`;
+        const receiptLink = `${basePortal}${sep}m=${encoded}`;
         const lines = [
           'السلام عليكم ورحمة الله وبركاته',
           `المكرم / ${payloadObj.recipientName} حفظه الله`,
@@ -6839,7 +6994,7 @@ ${principalApprovalHtml(item.principal)}
         const gasParam = shortScript
           ? `https://script.google.com/macros/s/${shortScript}/exec`
           : (params.get('gas') || state.gasUrl || '');
-        const isLegacy = params.get('mode') === 'receipt' && params.get('d');
+        const isLegacy = Boolean(params.get('d')) && (!params.get('mode') || params.get('mode') === 'receipt');
         if (!shortId && !isLegacy) return;
 
         document.querySelectorAll('body > header, body > main').forEach(el => el.classList.add('hidden'));
@@ -6867,12 +7022,7 @@ ${principalApprovalHtml(item.principal)}
           }
         } else if (isLegacy) {
           try {
-            let b64 = params.get('d').replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4) b64 += '=';
-            const bin = atob(b64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            qaItem = JSON.parse(new TextDecoder().decode(bytes));
+            qaItem = await decompressCompactTokenToJson(params.get('d'));
           } catch (e) {
             return;
           }
@@ -6960,7 +7110,7 @@ ${principalApprovalHtml(item.principal)}
         const params = new URLSearchParams(window.location.search);
         const mode = params.get('mode');
         const mParam = params.get('m');
-        if (mode !== 'min_receipt' || !mParam) return;
+        if (!mParam || (mode && mode !== 'min_receipt')) return;
 
         document.querySelectorAll('body > header, body > main').forEach(el => el.classList.add('hidden'));
         const disp = document.getElementById('liveDisplayView');
@@ -6971,7 +7121,7 @@ ${principalApprovalHtml(item.principal)}
 
         let minItem = null;
         try {
-          minItem = decodeMinuteReceiptPayload(mParam);
+          minItem = await decodeMinuteReceiptPayload(mParam);
         } catch (e) {
           document.getElementById('minRcptTitle').textContent = 'تعذر قراءة بيانات المحضر';
           return;
