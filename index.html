@@ -4585,9 +4585,7 @@ function doGet(e) {
             const id = Number(btn.getAttribute('data-id'));
             const item = state.questionAssignments.find(x => x.id === id);
             if (!item) return;
-            const basePortal = (state.portalUrl && state.portalUrl.startsWith('http'))
-              ? state.portalUrl.split('?')[0].split('#')[0]
-              : window.location.href.split('?')[0].split('#')[0];
+            const basePortal = cleanPortalUrl(state.portalUrl);
             const payloadObj = {
               id: item.id,
               teacher: item.teacher,
@@ -4888,8 +4886,24 @@ ${principalApprovalHtml(item.principal)}
         });
       }
 
+      function cleanPortalUrl(raw) {
+        let s = String(raw || '').trim();
+        const mdMatch = s.match(/\]\((https?:\/\/[^)\s]+)\)/i);
+        if (mdMatch && mdMatch[1]) {
+          s = mdMatch[1];
+        } else {
+          const urlMatch = s.match(/https?:\/\/[^\s\]\[()]+/i);
+          if (urlMatch && urlMatch[0]) s = urlMatch[0];
+        }
+        s = s.split('?')[0].split('#')[0].replace(/[\]\[()]+/g, '').trim();
+        if (!/^https?:\/\//i.test(s)) {
+          s = (window.location.href || '').split('?')[0].split('#')[0];
+        }
+        return s.replace(/\/+$/, '') + (s.endsWith('.html') ? '' : '/');
+      }
+
       async function sendCommitteeMinutePortalWa(rec) {
-        const basePortal = ((state.portalUrl || '').trim() || (window.location.href.split('?')[0].split('#')[0])).replace(/\/+$/, '');
+        const basePortal = cleanPortalUrl(state.portalUrl);
         const gasUrl = (state.gasUrl || document.getElementById('gasUrlInput')?.value || '').trim();
         const payloadObj = {
           id: rec.id,
@@ -4898,7 +4912,6 @@ ${principalApprovalHtml(item.principal)}
           members: rec.members,
           tasks: rec.tasks,
           date: rec.date,
-          period: rec.period,
           term: rec.term || state.term,
           recipientName: rec.recipientName || 'عضو اللجنة',
           phone: rec.phone || ''
@@ -6192,9 +6205,18 @@ ${principalApprovalHtml(item.principal)}
 
       const qaPortalInput = document.getElementById('qaPortalUrlInput');
       if (qaPortalInput) {
+        if (state.portalUrl) {
+          const cleaned = cleanPortalUrl(state.portalUrl);
+          if (cleaned !== state.portalUrl) {
+            state.portalUrl = cleaned;
+            saveState();
+          }
+        }
         qaPortalInput.value = state.portalUrl || '';
         document.getElementById('btnSavePortalUrl').addEventListener('click', () => {
-          state.portalUrl = qaPortalInput.value.trim();
+          const cleaned = qaPortalInput.value.trim() ? cleanPortalUrl(qaPortalInput.value) : '';
+          state.portalUrl = cleaned;
+          qaPortalInput.value = cleaned;
           saveState();
           showToast('تم حفظ رابط المنظومة المستضاف');
         });
