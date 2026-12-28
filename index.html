@@ -1194,6 +1194,23 @@
     rSheet.appendRow([new Date(), String(payload.qaId), payload.teacher, payload.subject, payload.grade, 'confirmed']);
     return ContentService.createTextOutput(JSON.stringify({status: 'confirmed'})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (payload.action === 'save_min' &amp;&amp; payload.min) {
+    var mSheet = ss.getSheetByName('MinuteAssignments') || ss.insertSheet('MinuteAssignments');
+    if (mSheet.getLastRow() === 0) {
+      mSheet.appendRow(['Timestamp', 'MIN_ID', 'DecisionId', 'Title', 'Recipient', 'Date', 'PayloadJSON']);
+    }
+    var mn = payload.min;
+    mSheet.appendRow([new Date(), String(mn.id), String(mn.decisionId || ''), mn.title || '', mn.recipientName || '', mn.date || '', JSON.stringify(mn)]);
+    return ContentService.createTextOutput(JSON.stringify({status: 'saved_min'})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (payload.action === 'confirm_min') {
+    var mrSheet = ss.getSheetByName('MinuteReceipts') || ss.insertSheet('MinuteReceipts');
+    if (mrSheet.getLastRow() === 0) {
+      mrSheet.appendRow(['Timestamp', 'MIN_ID', 'Title', 'SignedBy', 'Date', 'Status']);
+    }
+    mrSheet.appendRow([new Date(), String(payload.minId), payload.title || '', payload.signedBy || '', payload.date || '', 'confirmed']);
+    return ContentService.createTextOutput(JSON.stringify({status: 'confirmed_min'})).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = ss.getSheetByName('ControlLog') || ss.insertSheet('ControlLog');
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Timestamp', 'Term', 'Handoffs', 'Envelopes', 'Incidents']);
@@ -1251,10 +1268,25 @@ function doGet(e) {
     });
     return ContentService.createTextOutput(JSON.stringify({receipts: receipts})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (action === 'get_min_receipts') {
+    var mrSheet = ss.getSheetByName('MinuteReceipts');
+    if (!mrSheet || mrSheet.getLastRow() &lt; 2) {
+      return ContentService.createTextOutput(JSON.stringify({receipts: []})).setMimeType(ContentService.MimeType.JSON);
+    }
+    var mRows = mrSheet.getRange(2, 1, mrSheet.getLastRow() - 1, 6).getValues();
+    var mReceipts = mRows.map(function(r) {
+      return { timestamp: r[0], minId: String(r[1]), title: r[2], signedBy: r[3], date: r[4], status: r[5] };
+    });
+    return ContentService.createTextOutput(JSON.stringify({receipts: mReceipts})).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = ss.getSheetByName('ControlLog');
   if (!sheet || sheet.getLastRow() &lt; 2) return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
   var row = sheet.getRange(sheet.getLastRow(), 1, 1, 5).getValues()[0];
-  return ContentService.createTextOutput(JSON.stringify({ timestamp: row[0], term: row[1], handoffs: JSON.parse(row[2]), envelopes: JSON.parse(row[3]) })).setMimeType(ContentService.MimeType.JSON);
+  var handoffs = [];
+  var envelopes = [];
+  try { handoffs = JSON.parse(row[2] || '[]'); } catch (e1) {}
+  try { envelopes = JSON.parse(row[3] || '[]'); } catch (e2) {}
+  return ContentService.createTextOutput(JSON.stringify({ timestamp: row[0], term: row[1], handoffs: handoffs, envelopes: envelopes })).setMimeType(ContentService.MimeType.JSON);
 }</pre>
       </div>
     </section>
@@ -7085,8 +7117,17 @@ ${principalApprovalHtml(item.principal)}
           try {
             const sep = url.includes('?') ? '&' : '?';
             const res = await fetch(url + sep + 'action=get_min_receipts');
-            const data = await res.json();
-            const receipts = Array.isArray(data.receipts) ? data.receipts : [];
+            const rawText = await res.text();
+            let data = null;
+            try { data = JSON.parse(rawText); } catch (parseErr) {
+              showToast('يلزم تحديث كود Apps Script في تبويب الربط السحابي (نسخ الكود الجديد ثم Deploy → New version)');
+              return;
+            }
+            if (!data || !Array.isArray(data.receipts)) {
+              showToast('كود Apps Script الحالي لا يدعم جلب إقرارات المحاضر — انسخ الكود المحدث وأعد النشر بصلاحية Anyone');
+              return;
+            }
+            const receipts = data.receipts;
             let updated = 0;
             receipts.forEach(r => {
               const match = (state.minuteReceipts || []).find(x => String(x.id) === String(r.minId));
