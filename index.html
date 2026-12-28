@@ -1138,8 +1138,9 @@
                   <th class="p-2.5 text-right border border-teal-800">المحضر / اللجنة</th>
                   <th class="p-2.5 text-right border border-teal-800">العضو المستلم</th>
                   <th class="p-2.5 text-center border border-teal-800">اليوم والتاريخ</th>
+                  <th class="p-2.5 text-center border border-teal-800">وقت فتح الرابط</th>
                   <th class="p-2.5 text-center border border-teal-800">حالة الاستلام والإقرار</th>
-                  <th class="p-2.5 text-center border border-teal-800">تاريخ التأكيد</th>
+                  <th class="p-2.5 text-center border border-teal-800">وقت التأكيد</th>
                   <th class="p-2.5 text-center border border-teal-800">إجراءات</th>
                 </tr>
               </thead>
@@ -1211,6 +1212,22 @@
     mrSheet.appendRow([new Date(), String(payload.minId), payload.title || '', payload.signedBy || '', payload.date || '', 'confirmed']);
     return ContentService.createTextOutput(JSON.stringify({status: 'confirmed_min'})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (payload.action === 'open_min') {
+    var moSheet = ss.getSheetByName('MinuteOpens') || ss.insertSheet('MinuteOpens');
+    if (moSheet.getLastRow() === 0) {
+      moSheet.appendRow(['Timestamp', 'MIN_ID', 'Title', 'Recipient']);
+    }
+    moSheet.appendRow([new Date(), String(payload.minId), payload.title || '', payload.recipient || '']);
+    return ContentService.createTextOutput(JSON.stringify({status: 'opened_min'})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (payload.action === 'open_qa') {
+    var qoSheet = ss.getSheetByName('QuestionOpens') || ss.insertSheet('QuestionOpens');
+    if (qoSheet.getLastRow() === 0) {
+      qoSheet.appendRow(['Timestamp', 'QA_ID', 'Teacher', 'Subject']);
+    }
+    qoSheet.appendRow([new Date(), String(payload.qaId), payload.teacher || '', payload.subject || '']);
+    return ContentService.createTextOutput(JSON.stringify({status: 'opened_qa'})).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = ss.getSheetByName('ControlLog') || ss.insertSheet('ControlLog');
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Timestamp', 'Term', 'Handoffs', 'Envelopes', 'Incidents']);
@@ -1259,25 +1276,41 @@ function doGet(e) {
   }
   if (action === 'get_qa_receipts') {
     var rSheet = ss.getSheetByName('QuestionReceipts');
-    if (!rSheet || rSheet.getLastRow() &lt; 2) {
-      return ContentService.createTextOutput(JSON.stringify({receipts: []})).setMimeType(ContentService.MimeType.JSON);
+    var receipts = [];
+    if (rSheet &amp;&amp; rSheet.getLastRow() &gt;= 2) {
+      var rows = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 6).getValues();
+      receipts = rows.map(function(r) {
+        return { timestamp: r[0], qaId: String(r[1]), teacher: r[2], subject: r[3], grade: r[4], status: r[5] };
+      });
     }
-    var rows = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, 6).getValues();
-    var receipts = rows.map(function(r) {
-      return { timestamp: r[0], qaId: String(r[1]), teacher: r[2], subject: r[3], grade: r[4], status: r[5] };
-    });
-    return ContentService.createTextOutput(JSON.stringify({receipts: receipts})).setMimeType(ContentService.MimeType.JSON);
+    var qoSheet = ss.getSheetByName('QuestionOpens');
+    var qOpens = [];
+    if (qoSheet &amp;&amp; qoSheet.getLastRow() &gt;= 2) {
+      var qoRows = qoSheet.getRange(2, 1, qoSheet.getLastRow() - 1, 4).getValues();
+      qOpens = qoRows.map(function(r) {
+        return { timestamp: r[0], qaId: String(r[1]), teacher: r[2], subject: r[3] };
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({receipts: receipts, opens: qOpens})).setMimeType(ContentService.MimeType.JSON);
   }
   if (action === 'get_min_receipts') {
     var mrSheet = ss.getSheetByName('MinuteReceipts');
-    if (!mrSheet || mrSheet.getLastRow() &lt; 2) {
-      return ContentService.createTextOutput(JSON.stringify({receipts: []})).setMimeType(ContentService.MimeType.JSON);
+    var mReceipts = [];
+    if (mrSheet &amp;&amp; mrSheet.getLastRow() &gt;= 2) {
+      var mRows = mrSheet.getRange(2, 1, mrSheet.getLastRow() - 1, 6).getValues();
+      mReceipts = mRows.map(function(r) {
+        return { timestamp: r[0], minId: String(r[1]), title: r[2], signedBy: r[3], date: r[4], status: r[5] };
+      });
     }
-    var mRows = mrSheet.getRange(2, 1, mrSheet.getLastRow() - 1, 6).getValues();
-    var mReceipts = mRows.map(function(r) {
-      return { timestamp: r[0], minId: String(r[1]), title: r[2], signedBy: r[3], date: r[4], status: r[5] };
-    });
-    return ContentService.createTextOutput(JSON.stringify({receipts: mReceipts})).setMimeType(ContentService.MimeType.JSON);
+    var moSheet = ss.getSheetByName('MinuteOpens');
+    var mOpens = [];
+    if (moSheet &amp;&amp; moSheet.getLastRow() &gt;= 2) {
+      var moRows = moSheet.getRange(2, 1, moSheet.getLastRow() - 1, 4).getValues();
+      mOpens = moRows.map(function(r) {
+        return { timestamp: r[0], minId: String(r[1]), title: r[2], recipient: r[3] };
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({receipts: mReceipts, opens: mOpens})).setMimeType(ContentService.MimeType.JSON);
   }
   var sheet = ss.getSheetByName('ControlLog');
   if (!sheet || sheet.getLastRow() &lt; 2) return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
@@ -4626,7 +4659,8 @@ function doGet(e) {
             <td class="p-2.5 border border-slate-200">${escapeHtml(item.principal)}</td>
             <td class="p-2.5 border border-slate-200 text-center">
               <button type="button" class="toggle-qa-status-btn text-[11px] font-bold px-2.5 py-1 rounded-full border ${badgeCls}" data-id="${item.id}" title="اضغط لتغيير حالة الاستلام">${badgeLabel}</button>
-              ${item.confirmedAt ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(item.confirmedAt)}</div>` : ''}
+              ${item.openedAt ? `<div class="text-[10px] text-sky-700 font-semibold mt-0.5">فُتح: ${escapeHtml(item.openedAt)}</div>` : ''}
+              ${item.confirmedAt ? `<div class="text-[10px] text-emerald-700 font-semibold mt-0.5">أُقرّ: ${escapeHtml(item.confirmedAt)}</div>` : ''}
             </td>
             <td class="p-2.5 border border-slate-200 text-center">
               <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
@@ -5366,12 +5400,20 @@ ${principalApprovalHtml(item.principal)}
         return 'عضو اللجنة';
       }
 
+      function formatCloudDateTime(ts) {
+        const d = ts ? new Date(ts) : new Date();
+        if (isNaN(d.getTime())) return String(ts || '');
+        const datePart = d.toLocaleDateString('ar-SA-u-nu-latn', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        const timePart = d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit', hour12: true });
+        return `${datePart} — ${timePart}`;
+      }
+
       function renderMinuteReceipts() {
         const tbody = document.getElementById('minuteReceiptsTbody');
         if (!tbody) return;
         if (!Array.isArray(state.minuteReceipts)) state.minuteReceipts = [];
         if (!state.minuteReceipts.length) {
-          tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">لم تُرسل محاضر لجان عبر الواتساب بعد — اضغط «إرسال واتساب» على أي محضر أعلاه لتسجيله ومتابعة الإقرار هنا</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">لم تُرسل محاضر لجان عبر الواتساب بعد — اضغط «إرسال واتساب» على أي محضر أعلاه لتسجيله ومتابعة الإقرار هنا</td></tr>';
           return;
         }
         tbody.innerHTML = state.minuteReceipts.map(r => {
@@ -5383,8 +5425,9 @@ ${principalApprovalHtml(item.principal)}
             <td class="p-2.5 border border-slate-200 font-semibold text-slate-800">${escapeHtml(r.title)}</td>
             <td class="p-2.5 border border-slate-200">${escapeHtml(r.signedBy || r.recipientName || 'عضو اللجنة')}${r.phone ? `<div class="text-[11px] text-slate-500" dir="ltr">${escapeHtml(r.phone)}</div>` : ''}</td>
             <td class="p-2.5 border border-slate-200 text-center">${escapeHtml(r.date || '—')}</td>
+            <td class="p-2.5 border border-slate-200 text-center">${r.openedAt ? `<span class="inline-block px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 font-semibold text-[11px]">${escapeHtml(r.openedAt)}</span>` : '<span class="text-slate-400 text-[11px]">لم يُفتح بعد</span>'}</td>
             <td class="p-2.5 border border-slate-200 text-center">${badge}</td>
-            <td class="p-2.5 border border-slate-200 text-center text-slate-600">${escapeHtml(r.confirmedAt || '—')}</td>
+            <td class="p-2.5 border border-slate-200 text-center text-slate-600 text-[11px]">${escapeHtml(r.confirmedAt || '—')}</td>
             <td class="p-2.5 border border-slate-200 text-center">
               <div class="flex flex-wrap items-center justify-center gap-1">
                 <button type="button" class="resend-min-rcpt-btn bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-2 py-1 rounded" data-id="${escapeHtml(String(r.id))}">واتساب</button>
@@ -5473,7 +5516,9 @@ ${principalApprovalHtml(item.principal)}
         }
         const encoded = await encodeMinuteReceiptPayload(payloadObj);
         const sep = basePortal.includes('?') ? '&' : '?';
-        const receiptLink = `${basePortal}${sep}m=${encoded}`;
+        const gasMatch = gasUrl.match(/\/macros\/s\/([^/]+)\/exec/);
+        const sPart = (gasMatch && gasMatch[1]) ? `&s=${gasMatch[1]}` : '';
+        const receiptLink = `${basePortal}${sep}m=${encoded}${sPart}`;
         const lines = [
           'السلام عليكم ورحمة الله وبركاته',
           `المكرم / ${payloadObj.recipientName} حفظه الله`,
@@ -6977,18 +7022,29 @@ ${principalApprovalHtml(item.principal)}
             const res = await fetch(url + sep + 'action=get_qa_receipts');
             const data = await res.json();
             const receipts = Array.isArray(data.receipts) ? data.receipts : [];
+            const opens = Array.isArray(data.opens) ? data.opens : [];
             let updated = 0;
+            opens.forEach(op => {
+              const match = state.questionAssignments.find(x => String(x.id) === String(op.qaId));
+              if (match && !match.openedAt && op.timestamp) {
+                match.openedAt = formatCloudDateTime(op.timestamp);
+                updated++;
+              }
+            });
             receipts.forEach(r => {
               const match = state.questionAssignments.find(x => String(x.id) === String(r.qaId));
               if (match && match.receiptStatus !== 'confirmed') {
                 match.receiptStatus = 'confirmed';
-                match.confirmedAt = r.timestamp ? new Date(r.timestamp).toLocaleDateString('ar-SA-u-nu-latn') : new Date().toLocaleDateString('ar-SA-u-nu-latn');
+                match.confirmedAt = formatCloudDateTime(r.timestamp);
+                updated++;
+              } else if (match && r.timestamp && !String(match.confirmedAt || '').includes('—')) {
+                match.confirmedAt = formatCloudDateTime(r.timestamp);
                 updated++;
               }
             });
             saveState();
             renderQuestionAssignments();
-            showToast(updated > 0 ? `تم تحديث حالة الاستلام لـ ${updated} معلم` : 'السجل محدّث — لا توجد تأكيدات جديدة');
+            showToast(updated > 0 ? `تم تحديث السجل (${updated} تحديثات جديدة)` : 'السجل محدّث — لا توجد فتحات أو تأكيدات جديدة');
           } catch (err) {
             showToast('تعذر جلب التأكيدات من السحابة — تأكد من نشر Apps Script بصلاحية Anyone');
           }
@@ -7064,6 +7120,29 @@ ${principalApprovalHtml(item.principal)}
         document.getElementById('rcptTeacherName').textContent = qaItem.teacher || '—';
         document.getElementById('rcptIssueDate').textContent = qaItem.date || '—';
 
+        if (gasParam && gasParam.startsWith('https://')) {
+          const openKey = 'qiya_open_qa_' + String(qaItem.id);
+          if (!sessionStorage.getItem(openKey)) {
+            sessionStorage.setItem(openKey, '1');
+            fetch(gasParam, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'open_qa',
+                qaId: qaItem.id,
+                teacher: qaItem.teacher || '',
+                subject: qaItem.subject || ''
+              })
+            }).catch(() => {});
+          }
+        }
+        const localQa = (state.questionAssignments || []).find(x => String(x.id) === String(qaItem.id));
+        if (localQa && !localQa.openedAt) {
+          localQa.openedAt = formatCloudDateTime(new Date());
+          saveState();
+        }
+
         document.getElementById('btnRejectQaReceipt').addEventListener('click', () => {
           document.getElementById('receiptRejectedNotice').classList.remove('hidden');
         });
@@ -7128,19 +7207,30 @@ ${principalApprovalHtml(item.principal)}
               return;
             }
             const receipts = data.receipts;
+            const opens = Array.isArray(data.opens) ? data.opens : [];
             let updated = 0;
+            opens.forEach(op => {
+              const match = (state.minuteReceipts || []).find(x => String(x.id) === String(op.minId));
+              if (match && !match.openedAt && op.timestamp) {
+                match.openedAt = formatCloudDateTime(op.timestamp);
+                updated++;
+              }
+            });
             receipts.forEach(r => {
               const match = (state.minuteReceipts || []).find(x => String(x.id) === String(r.minId));
               if (match && match.status !== 'confirmed') {
                 match.status = 'confirmed';
                 match.signedBy = r.signedBy || match.recipientName;
-                match.confirmedAt = r.timestamp ? new Date(r.timestamp).toLocaleDateString('ar-SA-u-nu-latn') : new Date().toLocaleDateString('ar-SA-u-nu-latn');
+                match.confirmedAt = formatCloudDateTime(r.timestamp);
+                updated++;
+              } else if (match && r.timestamp && !String(match.confirmedAt || '').includes('—')) {
+                match.confirmedAt = formatCloudDateTime(r.timestamp);
                 updated++;
               }
             });
             saveState();
             renderMinuteReceipts();
-            showToast(updated > 0 ? `تم تحديث حالة الاستلام لـ ${updated} محضر` : 'السجل محدّث — لا توجد إقرارات جديدة');
+            showToast(updated > 0 ? `تم تحديث السجل (${updated} تحديثات جديدة)` : 'السجل محدّث — لا توجد فتحات أو إقرارات جديدة');
           } catch (err) {
             showToast('تعذر جلب الإقرارات من السحابة — تأكد من نشر Apps Script بصلاحية Anyone');
           }
@@ -7172,6 +7262,35 @@ ${principalApprovalHtml(item.principal)}
         document.getElementById('minRcptTitle').textContent = minItem.title || '—';
         document.getElementById('minRcptMember').textContent = minItem.recipientName || 'عضو اللجنة';
         document.getElementById('minRcptDate').textContent = minItem.date || '—';
+
+        const minGasShort = params.get('s');
+        const resolvedMinGas = minGasShort
+          ? `https://script.google.com/macros/s/${minGasShort}/exec`
+          : (params.get('gas') || state.gasUrl || '');
+        if (resolvedMinGas && resolvedMinGas.startsWith('https://')) {
+          const openKey = 'qiya_open_min_' + String(minItem.id);
+          if (!sessionStorage.getItem(openKey)) {
+            sessionStorage.setItem(openKey, '1');
+            fetch(resolvedMinGas, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'open_min',
+                minId: minItem.id,
+                title: minItem.title || '',
+                recipient: minItem.recipientName || 'عضو اللجنة'
+              })
+            }).catch(() => {});
+          }
+        }
+        if (Array.isArray(state.minuteReceipts)) {
+          const localOpenRec = state.minuteReceipts.find(x => String(x.id) === String(minItem.id));
+          if (localOpenRec && !localOpenRec.openedAt) {
+            localOpenRec.openedAt = formatCloudDateTime(new Date());
+            saveState();
+          }
+        }
         const signerEl = document.getElementById('minRcptSignerInput');
         if (signerEl && minItem.recipientName && minItem.recipientName !== 'عضو اللجنة') {
           signerEl.value = minItem.recipientName;
@@ -7189,8 +7308,8 @@ ${principalApprovalHtml(item.principal)}
           }
           document.getElementById('minReceiptRejectedNotice').classList.add('hidden');
           const signedBy = (signerEl?.value || minItem.recipientName || 'عضو اللجنة').trim();
-          const confirmedAt = new Date().toLocaleDateString('ar-SA-u-nu-latn');
-          const gasParam = params.get('gas') || state.gasUrl || '';
+          const confirmedAt = formatCloudDateTime(new Date());
+          const gasParam = resolvedMinGas || params.get('gas') || state.gasUrl || '';
           if (gasParam && gasParam.startsWith('https://')) {
             try {
               await fetch(gasParam, {
