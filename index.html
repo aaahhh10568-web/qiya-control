@@ -2791,6 +2791,7 @@ function doGet(e) {
         document.getElementById('kpiEnvelopes').textContent = state.envelopes.length;
         document.getElementById('kpiIncidents').textContent = state.incidents.length;
 
+        if (typeof Chart !== 'undefined') {
         const ctx1 = document.getElementById('chartControlProgress').getContext('2d');
         if (chartProgress) chartProgress.destroy();
         chartProgress = new Chart(ctx1, {
@@ -2827,6 +2828,7 @@ function doGet(e) {
             maintainAspectRatio: false
           }
         });
+        }
       }
 
       // 2. سلسلة الكنترول
@@ -4262,6 +4264,7 @@ function doGet(e) {
       function renderGradesChart() {
         const maxScore = Number(document.getElementById('anaMaxScore').value) || 100;
         const dist = computeGradesDist(state.scores, maxScore);
+        if (typeof Chart === 'undefined') return;
         const ctx = document.getElementById('chartGradesDist').getContext('2d');
         if (chartGrades) chartGrades.destroy();
         chartGrades = new Chart(ctx, {
@@ -8594,7 +8597,6 @@ ${principalApprovalHtml(item.principal)}
         bind();
       }
     })();
-    })();
   
     // =========================================================================
     // منظومة محاضر مخالفات التعليمات والغش (بوابة الملاحظين + رفع الصور للسحابة)
@@ -9122,6 +9124,7 @@ ${principalApprovalHtml(item.principal)}
         bindAdminControls();
         initStandalonePortal();
       }
+    })();
     })();
 
   </script>
