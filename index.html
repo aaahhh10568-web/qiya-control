@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>منظومة الكنترول الإلكتروني — ثانوية قيا بنين 1448هـ</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17">${'</sc' + 'ript>'}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
@@ -693,6 +693,81 @@
 
     <!-- 5. الحالات والمحاضر اليومية -->
     <section id="tab-incidents" class="tab-panel hidden space-y-5">
+      <div class="bg-white rounded-2xl p-5 border-2 border-rose-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-rose-900">بوابة محاضر مخالفات التعليمات والغش (بالصور من داخل اللجنة)</h2>
+            <p class="text-xs text-slate-600 mt-0.5">يُرسل رابط أو رمز QR للملاحظين لرفع البلاغ وصورة الدليل مباشرةً إلى Google Drive و Sheets — وتبقى سرية ولا تظهر على شاشة العرض العامة.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSyncViolations" type="button" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition">تحديث من السحابة</button>
+            <button id="btnOpenViolationPortal" type="button" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition">فتح بوابة الرصد</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-rose-50/70 border border-rose-200 rounded-xl p-3 items-end">
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1">اللجنة المستهدفة</label>
+            <select id="vpLinkCommittee" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold bg-white">
+              <option value="">جميع اللجان (يختار الملاحظ)</option>
+              <option value="1">اللجنة 1</option>
+              <option value="2">اللجنة 2</option>
+              <option value="3">اللجنة 3</option>
+              <option value="4">اللجنة 4</option>
+              <option value="5">اللجنة 5</option>
+              <option value="6">اللجنة 6</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">رمز PIN (اختياري)</label>
+            <input id="vpLinkPin" type="text" maxlength="8" placeholder="مثال: 1448" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold bg-white text-center" />
+          </div>
+          <div class="md:col-span-7 flex flex-wrap gap-2">
+            <button id="btnCopyVpLink" type="button" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-lg transition">نسخ الرابط</button>
+            <button id="btnWaVpLink" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">إرسال عبر واتساب</button>
+            <button id="btnQrVpLink" type="button" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-lg transition">عرض رمز QR للطباعة</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+            <div class="text-[11px] font-bold text-slate-500">إجمالي المحاضر</div>
+            <div id="vpKpiTotal" class="text-xl font-extrabold text-slate-900">0</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+            <div class="text-[11px] font-bold text-rose-700">جديد</div>
+            <div id="vpKpiNew" class="text-xl font-extrabold text-rose-800">0</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            <div class="text-[11px] font-bold text-amber-700">قيد المراجعة</div>
+            <div id="vpKpiReview" class="text-xl font-extrabold text-amber-800">0</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+            <div class="text-[11px] font-bold text-emerald-700">معتمد</div>
+            <div id="vpKpiApproved" class="text-xl font-extrabold text-emerald-800">0</div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-rose-900 text-white">
+                <th class="p-2 border border-rose-800 text-center">التاريخ والوقت</th>
+                <th class="p-2 border border-rose-800 text-right">الطالب / اللجنة</th>
+                <th class="p-2 border border-rose-800 text-right">نوع المخالفة</th>
+                <th class="p-2 border border-rose-800 text-right">الإجراء الأولي</th>
+                <th class="p-2 border border-rose-800 text-center">الملاحظ</th>
+                <th class="p-2 border border-rose-800 text-center">الدليل</th>
+                <th class="p-2 border border-rose-800 text-center">الحالة</th>
+                <th class="p-2 border border-rose-800 text-center">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="violationsTableBody">
+              <tr><td colspan="8" class="p-5 text-center text-slate-400 font-semibold">لا توجد محاضر مخالفات مسجلة بعد.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
         <h2 class="text-lg font-bold text-slate-900">توثيق الحالات والمحاضر اليومية (الغياب / التأخر / المخالفات / تعديل الدرجات)</h2>
         <form id="incidentForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1228,6 +1303,50 @@
     qoSheet.appendRow([new Date(), String(payload.qaId), payload.teacher || '', payload.subject || '']);
     return ContentService.createTextOutput(JSON.stringify({status: 'opened_qa'})).setMimeType(ContentService.MimeType.JSON);
   }
+  if (payload.action === 'save_violation') {
+    var vSheet = ss.getSheetByName('Violations') || ss.insertSheet('Violations');
+    if (vSheet.getLastRow() === 0) {
+      vSheet.appendRow(['Timestamp', 'ViolationID', 'Committee', 'StudentName', 'SeatNo', 'Grade', 'ClassName', 'Subject', 'ViolationType', 'ActionTaken', 'Details', 'ProctorName', 'WitnessName', 'PhotoUrl', 'Status']);
+    }
+    var photoUrl = '';
+    if (payload.photoBase64) {
+      try {
+        var folderName = 'مرفقات محاضر الغش - ثانوية قيا';
+        var folders = DriveApp.getFoldersByName(folderName);
+        var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+        var cleanB64 = String(payload.photoBase64).replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+        var blob = Utilities.newBlob(Utilities.base64Decode(cleanB64), 'image/jpeg', ('لجنة' + (payload.committee || '') + '_جلوس' + (payload.seatNo || '') + '_' + new Date().getTime() + '.jpg'));
+        var file = folder.createFile(blob);
+        try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (shErr) {}
+        photoUrl = file.getUrl();
+      } catch (imgErr) {
+        photoUrl = '';
+        var photoError = String(imgErr);
+      }
+    }
+    var vId = String(payload.id || ('V' + new Date().getTime()));
+    vSheet.appendRow([
+      new Date(), vId, String(payload.committee || ''), String(payload.studentName || ''),
+      String(payload.seatNo || ''), String(payload.grade || ''), String(payload.className || ''),
+      String(payload.subject || ''), String(payload.violationType || ''), String(payload.actionTaken || ''),
+      String(payload.details || ''), String(payload.proctorName || ''), String(payload.witnessName || ''),
+      photoUrl, String(payload.status || 'جديد')
+    ]);
+    return ContentService.createTextOutput(JSON.stringify({ok: true, id: vId, photoUrl: photoUrl, photoError: (typeof photoError !== 'undefined' ? photoError : '')})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (payload.action === 'update_violation_status') {
+    var vsSheet = ss.getSheetByName('Violations');
+    if (vsSheet &amp;&amp; vsSheet.getLastRow() &gt;= 2) {
+      var vsData = vsSheet.getRange(2, 2, vsSheet.getLastRow() - 1, 1).getValues();
+      for (var vi = 0; vi &lt; vsData.length; vi++) {
+        if (String(vsData[vi][0]) === String(payload.id)) {
+          vsSheet.getRange(vi + 2, 15).setValue(String(payload.status || 'معتمد'));
+          break;
+        }
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+  }
   var sheet = ss.getSheetByName('ControlLog') || ss.insertSheet('ControlLog');
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(['Timestamp', 'Term', 'Handoffs', 'Envelopes', 'Incidents']);
@@ -1311,6 +1430,22 @@ function doGet(e) {
       });
     }
     return ContentService.createTextOutput(JSON.stringify({receipts: mReceipts, opens: mOpens})).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (action === 'get_violations') {
+    var vSheet = ss.getSheetByName('Violations');
+    var vList = [];
+    if (vSheet &amp;&amp; vSheet.getLastRow() &gt;= 2) {
+      var vRows = vSheet.getRange(2, 1, vSheet.getLastRow() - 1, 15).getValues();
+      vList = vRows.map(function(r) {
+        return {
+          timestamp: r[0], id: String(r[1]), committee: String(r[2]), studentName: String(r[3]),
+          seatNo: String(r[4]), grade: String(r[5]), className: String(r[6]), subject: String(r[7]),
+          violationType: String(r[8]), actionTaken: String(r[9]), details: String(r[10]),
+          proctorName: String(r[11]), witnessName: String(r[12]), photoUrl: String(r[13]), status: String(r[14] || 'جديد')
+        };
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({violations: vList})).setMimeType(ContentService.MimeType.JSON);
   }
   var sheet = ss.getSheetByName('ControlLog');
   if (!sheet || sheet.getLastRow() &lt; 2) return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
@@ -8460,6 +8595,535 @@ ${principalApprovalHtml(item.principal)}
       }
     })();
     })();
+  
+    // =========================================================================
+    // منظومة محاضر مخالفات التعليمات والغش (بوابة الملاحظين + رفع الصور للسحابة)
+    // =========================================================================
+    (function initQiyaViolationsModule() {
+      const PENDING_KEY = 'qiya_pending_violations_v1';
+      let vpCompressedPhoto = '';
+      let vpSelectedStudent = null;
+
+      function ensureViolationsState() {
+        if (!Array.isArray(state.violations)) state.violations = [];
+      }
+
+      function escHtmlVp(str) {
+        return String(str || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      function getGasExecUrl(fallbackParam) {
+        const params = new URLSearchParams(window.location.search);
+        const sParam = params.get('s');
+        if (sParam) return `https://script.google.com/macros/s/${sParam}/exec`;
+        if (fallbackParam && fallbackParam.startsWith('https://')) return fallbackParam;
+        const g = (state.gasUrl || '').trim();
+        return g.startsWith('https://') ? g : '';
+      }
+
+      function getScriptIdFromUrl(gasUrl) {
+        const m = String(gasUrl || '').match(/\/macros\/s\/([^/]+)\/exec/);
+        return m ? m[1] : '';
+      }
+
+      function formatVpDateTime(val) {
+        if (!val) return '—';
+        try {
+          const d = new Date(val);
+          if (isNaN(d.getTime())) return String(val);
+          return d.toLocaleString('ar-SA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        } catch (e) { return String(val); }
+      }
+
+      function buildVpPortalUrl() {
+        const base = window.location.protocol.startsWith('http')
+          ? (window.location.origin + window.location.pathname)
+          : 'https://aaahhh10568-web.github.io/qiya-control/';
+        const comm = (document.getElementById('vpLinkCommittee')?.value || '').trim();
+        const pin = (document.getElementById('vpLinkPin')?.value || '').trim();
+        const sid = getScriptIdFromUrl(state.gasUrl);
+        const qs = new URLSearchParams();
+        qs.set('v', '1');
+        if (comm) qs.set('c', comm);
+        if (sid) qs.set('s', sid);
+        if (pin) qs.set('pin', pin);
+        return base + '?' + qs.toString();
+      }
+
+      function driveUrlToPreview(url) {
+        if (!url) return '';
+        if (url.startsWith('data:image/')) return url;
+        const m = url.match(/[?&]id=([^&]+)/) || url.match(/\/file\/d\/([^/]+)/);
+        if (m && m[1]) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`;
+        return url;
+      }
+
+      function renderViolationsTable() {
+        ensureViolationsState();
+        const tbody = document.getElementById('violationsTableBody');
+        const list = state.violations.slice().sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+        const totalEl = document.getElementById('vpKpiTotal');
+        const newEl = document.getElementById('vpKpiNew');
+        const revEl = document.getElementById('vpKpiReview');
+        const appEl = document.getElementById('vpKpiApproved');
+        if (totalEl) totalEl.textContent = String(list.length);
+        if (newEl) newEl.textContent = String(list.filter(x => (x.status || 'جديد') === 'جديد').length);
+        if (revEl) revEl.textContent = String(list.filter(x => x.status === 'قيد المراجعة').length);
+        if (appEl) appEl.textContent = String(list.filter(x => x.status === 'معتمد').length);
+        if (!tbody) return;
+
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="p-5 text-center text-slate-400 font-semibold">لا توجد محاضر مخالفات مسجلة بعد.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map((v, i) => {
+          const st = v.status || 'جديد';
+          const badgeCls = st === 'معتمد'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+            : (st === 'قيد المراجعة' ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-rose-100 text-rose-800 border-rose-300');
+          const hasPhoto = Boolean(v.photoUrl);
+          return `
+            <tr class="border-b border-slate-200 hover:bg-slate-50">
+              <td class="p-2 border border-slate-200 text-center whitespace-nowrap">${escHtmlVp(formatVpDateTime(v.timestamp))}</td>
+              <td class="p-2 border border-slate-200 text-right">
+                <div class="font-bold text-slate-900">${escHtmlVp(v.studentName)}</div>
+                <div class="text-[10px] text-slate-500">لجنة ${escHtmlVp(v.committee || '—')} | جلوس: ${escHtmlVp(v.seatNo || '—')} ${v.className ? '| ' + escHtmlVp(v.className) : ''}</div>
+              </td>
+              <td class="p-2 border border-slate-200 text-right font-semibold text-rose-900">${escHtmlVp(v.violationType)}</td>
+              <td class="p-2 border border-slate-200 text-right">${escHtmlVp(v.actionTaken)}</td>
+              <td class="p-2 border border-slate-200 text-center">${escHtmlVp(v.proctorName || '—')}</td>
+              <td class="p-2 border border-slate-200 text-center">
+                ${hasPhoto ? `<button type="button" data-vp-photo="${escHtmlVp(v.id)}" class="bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold px-2 py-1 rounded text-[11px]">عرض الصورة</button>` : '<span class="text-slate-400">بدون</span>'}
+              </td>
+              <td class="p-2 border border-slate-200 text-center">
+                <span class="inline-block border rounded-full px-2.5 py-0.5 font-bold text-[10px] ${badgeCls}">${escHtmlVp(st)}</span>
+              </td>
+              <td class="p-2 border border-slate-200 text-center whitespace-nowrap">
+                <div class="inline-flex gap-1">
+                  <button type="button" data-vp-print="${escHtmlVp(v.id)}" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-2 py-1 rounded text-[10px]">محضر PDF</button>
+                  ${st !== 'معتمد' ? `<button type="button" data-vp-approve="${escHtmlVp(v.id)}" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded text-[10px]">اعتماد</button>` : ''}
+                  <button type="button" data-vp-del="${escHtmlVp(v.id)}" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-2 py-1 rounded text-[10px]">حذف</button>
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-vp-photo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = state.violations.find(x => String(x.id) === btn.dataset.vpPhoto);
+            if (!v || !v.photoUrl) return;
+            const modal = document.getElementById('vpPhotoModal');
+            document.getElementById('vpPhotoModalTitle').textContent = `دليل مخالفة: ${v.studentName} (لجنة ${v.committee})`;
+            document.getElementById('vpPhotoModalImg').src = driveUrlToPreview(v.photoUrl);
+            const lnk = document.getElementById('vpPhotoModalLink');
+            lnk.href = v.photoUrl;
+            lnk.classList.toggle('hidden', v.photoUrl.startsWith('data:image/'));
+            modal.classList.remove('hidden');
+          });
+        });
+
+        tbody.querySelectorAll('[data-vp-approve]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const v = state.violations.find(x => String(x.id) === btn.dataset.vpApprove);
+            if (!v) return;
+            v.status = 'معتمد';
+            saveState();
+            renderViolationsTable();
+            const gUrl = getGasExecUrl();
+            if (gUrl) {
+              try {
+                await fetch(gUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ action: 'update_violation_status', id: v.id, status: 'معتمد' })
+                });
+              } catch (e) {}
+            }
+            if (typeof showToast === 'function') showToast('تم اعتماد محضر المخالفة بنجاح.');
+          });
+        });
+
+        tbody.querySelectorAll('[data-vp-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!confirm('هل تريد حذف هذا المحضر من السجل المحلي؟')) return;
+            state.violations = state.violations.filter(x => String(x.id) !== btn.dataset.vpDel);
+            saveState();
+            renderViolationsTable();
+          });
+        });
+
+        tbody.querySelectorAll('[data-vp-print]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = state.violations.find(x => String(x.id) === btn.dataset.vpPrint);
+            if (v) printOfficialViolationMinute(v);
+          });
+        });
+      }
+
+      function printOfficialViolationMinute(v) {
+        const previewSrc = driveUrlToPreview(v.photoUrl || '');
+        const win = window.open('', '_blank');
+        if (!win) { alert('يرجى السماح بالنوافذ المنبثقة لطباعة المحضر.'); return; }
+        win.document.write(`<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>محضر مخالفة تعليمات الاختبار - ${escHtmlVp(v.studentName)}</title>
+<style>
+  @page { size: A4 portrait; margin: 14mm; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #111827; direction: rtl; margin: 0; font-size: 13px; line-height: 1.7; }
+  .frame { border: 2px solid #0f5132; border-radius: 8px; padding: 18px 22px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f5132; padding-bottom: 10px; margin-bottom: 14px; }
+  .title { background: #881337; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 17px; font-weight: 800; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  th, td { border: 1px solid #94a3b8; padding: 8px 10px; text-align: right; }
+  th { background: #f1f5f9; width: 22%; font-weight: 700; color: #0f172a; }
+  .photo-box { border: 1px dashed #64748b; border-radius: 6px; padding: 10px; text-align: center; margin-bottom: 16px; }
+  .photo-box img { max-width: 100%; max-height: 290px; object-fit: contain; border-radius: 4px; }
+  .sigs { width: 100%; margin-top: 22px; border: none; }
+  .sigs td { border: none; text-align: center; width: 33.33%; vertical-align: top; padding-top: 10px; }
+  .note { font-size: 11px; color: #475569; margin-top: 16px; text-align: center; border-top: 1px solid #cbd5e1; padding-top: 8px; }
+</style></head><body>
+<div class="frame">
+  <div class="hdr">
+    <div><strong>المملكة العربية السعودية</strong><br>وزارة التعليم<br><strong>ثانوية قيا (بنين - نظام المسارات)</strong></div>
+    <div style="text-align:left;">العام الدراسي: <strong>1448هـ</strong><br>التاريخ والوقت: <strong>${escHtmlVp(formatVpDateTime(v.timestamp))}</strong><br>رقم المحضر: <strong>${escHtmlVp(v.id)}</strong></div>
+  </div>
+  <div class="title">محضر مخالفة التعليمات / ضبط حالة غش أثناء الاختبار</div>
+  <table>
+    <tr><th>اسم الطالب</th><td><strong>${escHtmlVp(v.studentName)}</strong></td><th>رقم الجلوس</th><td>${escHtmlVp(v.seatNo || '—')}</td></tr>
+    <tr><th>الصف / الشعبة</th><td>${escHtmlVp((v.grade || '') + (v.className ? ' - ' + v.className : '')) || '—'}</td><th>رقم اللجنة</th><td>اللجنة ${escHtmlVp(v.committee || '—')}</td></tr>
+    <tr><th>المادة</th><td>${escHtmlVp(v.subject || '—')}</td><th>حالة المحضر</th><td><strong>${escHtmlVp(v.status || 'جديد')}</strong></td></tr>
+    <tr><th>نوع المخالفة</th><td colspan="3"><strong style="color:#881337;">${escHtmlVp(v.violationType)}</strong></td></tr>
+    <tr><th>الإجراء الأولي المتخذ</th><td colspan="3">${escHtmlVp(v.actionTaken)}</td></tr>
+    <tr><th>تفاصيل / وصف الحالة</th><td colspan="3">${escHtmlVp(v.details || 'لا توجد تفاصيل إضافية.')}</td></tr>
+  </table>
+  ${previewSrc ? `<div class="photo-box"><div style="font-weight:700;margin-bottom:6px;">صورة الدليل المرفق</div><img src="${escHtmlVp(previewSrc)}" alt="الدليل" /></div>` : ''}
+  <table class="sigs">
+    <tr><td><strong>الملاحظ (راصد الحالة)</strong><br>${escHtmlVp(v.proctorName || '....................')}<br><br>التوقيع: ...................</td>
+        <td><strong>الشاهد</strong><br>${escHtmlVp(v.witnessName || '....................')}<br><br>التوقيع: ...................</td>
+        <td><strong>رئيس لجان الاختبارات</strong><br>عبدالهادي ساعد الحارثي<br><br>الاعتماد: ...................</td></tr>
+  </table>
+  <div class="note">محضر سري يُحفظ في ملف الكونترول ولجنة الاختبارات ولا يُنشر للعموم.</div>
+</div>
+<script>window.onload = function(){ setTimeout(function(){ window.print(); }, 400); };${'<' + '/script>'}
+</body></html>`);
+        win.document.close();
+      }
+
+      async function syncViolationsFromCloud() {
+        const gUrl = getGasExecUrl();
+        if (!gUrl) {
+          if (typeof showToast === 'function') showToast('يرجى ربط رابط Apps Script أولاً للمزامنة.');
+          return;
+        }
+        try {
+          const sep = gUrl.includes('?') ? '&' : '?';
+          const res = await fetch(gUrl + sep + 'action=get_violations&_t=' + Date.now());
+          const data = await res.json();
+          if (Array.isArray(data.violations)) {
+            ensureViolationsState();
+            const map = new Map(state.violations.map(x => [String(x.id), x]));
+            data.violations.forEach(item => map.set(String(item.id), item));
+            state.violations = Array.from(map.values());
+            saveState();
+            renderViolationsTable();
+            if (typeof showToast === 'function') showToast(`تم تحديث ${data.violations.length} محضر مخالفة من السحابة.`);
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('تعذر جلب محاضر المخالفات — تأكد من نشر أحدث نسخة من كود Apps Script.');
+        }
+      }
+
+      function bindAdminControls() {
+        ensureViolationsState();
+        renderViolationsTable();
+
+        const btnSync = document.getElementById('btnSyncViolations');
+        if (btnSync) btnSync.addEventListener('click', syncViolationsFromCloud);
+
+        const btnOpen = document.getElementById('btnOpenViolationPortal');
+        if (btnOpen) btnOpen.addEventListener('click', () => window.open(buildVpPortalUrl(), '_blank'));
+
+        const btnCopy = document.getElementById('btnCopyVpLink');
+        if (btnCopy) btnCopy.addEventListener('click', async () => {
+          const url = buildVpPortalUrl();
+          try { await navigator.clipboard.writeText(url); } catch (e) { prompt('انسخ الرابط:', url); }
+          if (typeof showToast === 'function') showToast('تم نسخ رابط بوابة المخالفات.');
+        });
+
+        const btnWa = document.getElementById('btnWaVpLink');
+        if (btnWa) btnWa.addEventListener('click', () => {
+          const comm = document.getElementById('vpLinkCommittee')?.value || '';
+          const pin = document.getElementById('vpLinkPin')?.value || '';
+          const url = buildVpPortalUrl();
+          const msg = `السلام عليكم ورحمة الله وبركاته\nرابط بوابة رصد مخالفات التعليمات ومحاضر الغش ${comm ? '(اللجنة ' + comm + ')' : '(لجميع اللجان)'} — ثانوية قيا:\n${url}${pin ? '\nرمز الدخول: ' + pin : ''}\n(سري ومخصص للملاحظين فقط)`;
+          window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        });
+
+        const btnQr = document.getElementById('btnQrVpLink');
+        if (btnQr) btnQr.addEventListener('click', () => {
+          const url = buildVpPortalUrl();
+          const comm = document.getElementById('vpLinkCommittee')?.value || '';
+          document.getElementById('vpQrLabel').textContent = comm ? `مخصص للجنة ${comm}` : 'لجميع اللجان';
+          document.getElementById('vpQrImage').src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(url);
+          document.getElementById('vpQrModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnCloseVpQr')?.addEventListener('click', () => document.getElementById('vpQrModal').classList.add('hidden'));
+        document.getElementById('btnPrintVpQr')?.addEventListener('click', () => {
+          const qrSrc = document.getElementById('vpQrImage')?.src || '';
+          const lbl = document.getElementById('vpQrLabel')?.textContent || '';
+          const w = window.open('', '_blank');
+          if (!w) { alert('يرجى السماح بالنوافذ المنبثقة لطباعة رمز QR.'); return; }
+          w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>رمز QR بوابة المخالفات</title><style>body{font-family:Tahoma,Arial,sans-serif;text-align:center;padding:30px;direction:rtl;}.card{border:2px solid #881337;border-radius:14px;padding:28px;max-width:420px;margin:0 auto;}img{width:280px;height:280px;margin:16px auto;display:block;border:1px solid #cbd5e1;padding:8px;border-radius:10px;}h1{font-size:20px;color:#881337;margin:6px 0;}p{font-size:13px;color:#334155;}</style></head><body><div class="card"><div style="font-weight:700;color:#0f5132;">ثانوية قيا (بنين - نظام المسارات)</div><h1>بوابة رصد مخالفات التعليمات والغش</h1><div style="font-weight:700;font-size:15px;">' + escHtmlVp(lbl) + '</div><img src="' + escHtmlVp(qrSrc) + '" alt="QR" /><p>امسح الرمز بكاميرا الجوال لرفع محضر المخالفة وصورة الدليل مباشرة إلى الكونترول (سري للملاحظين فقط).</p></div><script>window.onload=function(){setTimeout(function(){window.print();},350);};<' + '/script></body></html>');
+          w.document.close();
+        });
+        document.getElementById('btnCloseVpPhotoModal')?.addEventListener('click', () => document.getElementById('vpPhotoModal').classList.add('hidden'));
+      }
+
+      // Compression helper for mobile camera photos
+      function compressImageFile(file, maxWidth, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = img.width > maxWidth ? (maxWidth / img.width) : 1;
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.width * scale);
+              canvas.height = Math.round(img.height * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function loadPendingQueue() {
+        try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch (e) { return []; }
+      }
+      function savePendingQueue(arr) {
+        try { localStorage.setItem(PENDING_KEY, JSON.stringify(arr)); } catch (e) {}
+      }
+      function refreshPendingUi() {
+        const q = loadPendingQueue();
+        const wrap = document.getElementById('vpPendingWrap');
+        const cnt = document.getElementById('vpPendingCount');
+        if (cnt) cnt.textContent = String(q.length);
+        if (wrap) wrap.classList.toggle('hidden', q.length === 0);
+      }
+
+      function initStandalonePortal() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('v') !== '1') return;
+
+        document.querySelectorAll('body > header, body > main').forEach(el => el.classList.add('hidden'));
+        const disp = document.getElementById('liveDisplayView');
+        if (disp) disp.classList.add('hidden');
+        const view = document.getElementById('violationPortalView');
+        if (!view) return;
+        view.classList.remove('hidden');
+
+        const reqPin = (params.get('pin') || '').trim();
+        const form = document.getElementById('vpForm');
+        const pinGate = document.getElementById('vpPinGate');
+        if (reqPin) {
+          form.classList.add('hidden');
+          pinGate.classList.remove('hidden');
+          document.getElementById('btnVpUnlock').addEventListener('click', () => {
+            if (document.getElementById('vpPinInput').value.trim() === reqPin) {
+              pinGate.classList.add('hidden');
+              form.classList.remove('hidden');
+            } else {
+              document.getElementById('vpPinErr').classList.remove('hidden');
+            }
+          });
+        }
+
+        const commSel = document.getElementById('vpCommittee');
+        const commParam = params.get('c');
+        if (commParam && commSel) commSel.value = commParam;
+
+        const subjInput = document.getElementById('vpSubject');
+        if (subjInput && state.activeSubject) subjInput.value = state.activeSubject;
+
+        function populateStudentOptions() {
+          const dl = document.getElementById('vpStudentsDatalist');
+          if (!dl) return;
+          const cVal = String(commSel.value || '').trim();
+          const all = Array.isArray(state.students) ? state.students : [];
+          const filtered = cVal ? all.filter(st => String(st.committeeNum) === cVal) : all;
+          dl.innerHTML = filtered.map(st => `<option value="${escHtmlVp(st.name)} (${escHtmlVp(st.seatNo || '')})"></option>`).join('');
+        }
+        commSel.addEventListener('change', () => {
+          vpSelectedStudent = null;
+          document.getElementById('vpStudentSearch').value = '';
+          document.getElementById('vpStudentMeta').classList.add('hidden');
+          populateStudentOptions();
+        });
+        populateStudentOptions();
+
+        const searchInp = document.getElementById('vpStudentSearch');
+        const metaDiv = document.getElementById('vpStudentMeta');
+        searchInp.addEventListener('input', () => {
+          const raw = searchInp.value.trim();
+          const all = Array.isArray(state.students) ? state.students : [];
+          const found = all.find(st =>
+            raw === `${st.name} (${st.seatNo || ''})` ||
+            raw === st.name ||
+            (st.seatNo && String(st.seatNo) === raw)
+          );
+          if (found) {
+            vpSelectedStudent = found;
+            if (!commSel.value && found.committeeNum) commSel.value = String(found.committeeNum);
+            metaDiv.textContent = `الطالب: ${found.name} | جلوس: ${found.seatNo || '—'} | ${found.grade || ''} ${found.className ? '- ' + found.className : ''} | لجنة ${found.committeeNum || '—'}`;
+            metaDiv.classList.remove('hidden');
+          } else {
+            vpSelectedStudent = null;
+            metaDiv.classList.add('hidden');
+          }
+        });
+
+        const photoInput = document.getElementById('vpPhotoInput');
+        const previewWrap = document.getElementById('vpPhotoPreviewWrap');
+        const previewImg = document.getElementById('vpPhotoPreview');
+        photoInput.addEventListener('change', async () => {
+          const file = photoInput.files && photoInput.files[0];
+          if (!file) return;
+          try {
+            vpCompressedPhoto = await compressImageFile(file, 1280, 0.72);
+            previewImg.src = vpCompressedPhoto;
+            previewWrap.classList.remove('hidden');
+          } catch (e) {
+            alert('تعذر قراءة الصورة، حاول مرة أخرى.');
+          }
+        });
+        document.getElementById('btnVpRemovePhoto').addEventListener('click', () => {
+          vpCompressedPhoto = '';
+          photoInput.value = '';
+          previewWrap.classList.add('hidden');
+        });
+
+        async function sendPayload(payload) {
+          const gUrl = getGasExecUrl();
+          if (!gUrl) return { ok: false, offline: true, localOnly: true };
+          const res = await fetch(gUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          return await res.json();
+        }
+
+        form.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const btn = document.getElementById('btnVpSubmit');
+          btn.disabled = true;
+          btn.textContent = 'جاري الرفع والحفظ...';
+
+          const rawName = searchInp.value.trim();
+          const cleanName = vpSelectedStudent ? vpSelectedStudent.name : rawName.replace(/\s*\([^)]*\)\s*$/, '');
+          const payload = {
+            action: 'save_violation',
+            id: 'V' + Date.now(),
+            timestamp: new Date().toISOString(),
+            committee: commSel.value,
+            studentName: cleanName,
+            seatNo: vpSelectedStudent ? (vpSelectedStudent.seatNo || '') : '',
+            grade: vpSelectedStudent ? (vpSelectedStudent.grade || '') : '',
+            className: vpSelectedStudent ? (vpSelectedStudent.className || '') : '',
+            subject: subjInput.value.trim(),
+            violationType: document.getElementById('vpType').value,
+            actionTaken: document.getElementById('vpAction').value,
+            details: document.getElementById('vpDetails').value.trim(),
+            proctorName: document.getElementById('vpProctor').value.trim(),
+            witnessName: document.getElementById('vpWitness').value.trim(),
+            photoBase64: vpCompressedPhoto || '',
+            status: 'جديد'
+          };
+
+          try {
+            const resp = await sendPayload(payload);
+            if (!resp || resp.localOnly || resp.ok === false) {
+              const q = loadPendingQueue();
+              q.push(payload);
+              savePendingQueue(q);
+              refreshPendingUi();
+              const reason = (resp && resp.localOnly)
+                ? 'لم يُربط رابط Apps Script بالبوابة — حُفظ البلاغ مؤقتاً على الجوال.'
+                : 'تعذر تأكيد الحفظ في السحابة — حُفظ البلاغ مؤقتاً للمحاولة مرة أخرى.';
+              alert(reason);
+              btn.disabled = false;
+              btn.textContent = 'رفع المحضر وحفظه في المنظومة';
+              return;
+            }
+            ensureViolationsState();
+            const localRec = Object.assign({}, payload, { photoUrl: resp.photoUrl || '' });
+            delete localRec.photoBase64;
+            state.violations.unshift(localRec);
+            saveState();
+
+            const waMsg = `تنبيه سري للكنترول — محضر مخالفة داخل اللجنة ${payload.committee}\nالطالب: ${payload.studentName}${payload.seatNo ? ' (جلوس: ' + payload.seatNo + ')' : ''}\nالمخالفة: ${payload.violationType}\nالإجراء: ${payload.actionTaken}\nالملاحظ: ${payload.proctorName}`;
+            document.getElementById('vpNotifyWaBtn').href = 'https://wa.me/?text=' + encodeURIComponent(waMsg);
+            const imgWarn = (payload.photoBase64 && !resp.photoUrl) ? ' (تنبيه: حُفظ المحضر لكن تعذر رفع الصورة لـ Google Drive)' : '';
+            document.getElementById('vpSuccessMeta').textContent = `رقم المحضر: ${payload.id} — ${payload.studentName} (لجنة ${payload.committee})${imgWarn}`;
+            document.getElementById('vpSuccessBox').classList.remove('hidden');
+            btn.textContent = 'تم الإرسال بنجاح ✓';
+          } catch (err) {
+            const q = loadPendingQueue();
+            q.push(payload);
+            savePendingQueue(q);
+            refreshPendingUi();
+            alert('انقطع الاتصال أثناء الرفع — تم حفظ البلاغ مؤقتاً على الجوال. اضغط «إعادة إرسال» عند عودة الشبكة.');
+            btn.disabled = false;
+            btn.textContent = 'رفع المحضر وحفظه في المنظومة';
+          }
+        });
+
+        document.getElementById('btnVpNewReport').addEventListener('click', () => {
+          form.reset();
+          if (commParam) commSel.value = commParam;
+          if (state.activeSubject) subjInput.value = state.activeSubject;
+          vpCompressedPhoto = '';
+          vpSelectedStudent = null;
+          previewWrap.classList.add('hidden');
+          metaDiv.classList.add('hidden');
+          document.getElementById('vpSuccessBox').classList.add('hidden');
+          const btn = document.getElementById('btnVpSubmit');
+          btn.disabled = false;
+          btn.textContent = 'رفع المحضر وحفظه في المنظومة';
+        });
+
+        document.getElementById('btnVpRetryPending').addEventListener('click', async () => {
+          const q = loadPendingQueue();
+          if (!q.length) return;
+          const remaining = [];
+          for (const item of q) {
+            try {
+              const r = await sendPayload(item);
+              if (!r || !r.ok) remaining.push(item);
+            } catch (e) { remaining.push(item); }
+          }
+          savePendingQueue(remaining);
+          refreshPendingUi();
+          alert(remaining.length === 0 ? 'تم إرسال جميع البلاغات المحفوظة بنجاح.' : `تبقى ${remaining.length} بلاغات بانتظار الشبكة.`);
+        });
+
+        refreshPendingUi();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => { bindAdminControls(); initStandalonePortal(); });
+      } else {
+        bindAdminControls();
+        initStandalonePortal();
+      }
+    })();
+
   </script>
 
   <!-- نافذة اختيار وتوصيل سماعة بلوتوث لإخراج صوت التنبيه -->
@@ -8544,6 +9208,154 @@ ${principalApprovalHtml(item.principal)}
         <div id="seatLookupResults" class="space-y-2.5">
           <div class="text-center text-xs text-slate-500 py-6 font-semibold">ابدأ بكتابة أول حرفين من اسم الطالب أو رقم الهوية لعرض رقم الجلوس واللجنة والمقر.</div>
         </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- بوابة رصد مخالفات التعليمات ومحاضر الغش (موبايل الملاحظين) -->
+  <div id="violationPortalView" class="hidden min-h-screen bg-slate-100 py-5 px-3" dir="rtl">
+    <div class="max-w-lg mx-auto bg-white rounded-2xl shadow-lg border border-rose-200 overflow-hidden">
+      <div class="bg-gradient-to-l from-rose-900 to-rose-700 text-white p-4 text-center">
+        <div class="text-xs font-semibold opacity-90">ثانوية قيا (بنين - نظام المسارات)</div>
+        <h1 class="text-lg font-extrabold mt-0.5">محضر مخالفة التعليمات / ضبط حالة غش</h1>
+        <div class="text-[11px] opacity-85 mt-1">بوابة الملاحظين السريعة — يُحفظ البلاغ والصورة بسرية تامة لدى الكونترول</div>
+      </div>
+
+      <!-- شاشة قفل PIN اختيارية -->
+      <div id="vpPinGate" class="hidden p-6 space-y-3 text-center">
+        <div class="text-sm font-bold text-slate-800">أدخل رمز الدخول الخاص بالملاحظين</div>
+        <input id="vpPinInput" type="password" inputmode="numeric" placeholder="رمز PIN" class="w-44 mx-auto block border-2 border-rose-300 rounded-xl px-4 py-2.5 text-center text-lg font-extrabold tracking-widest outline-none focus:border-rose-600" />
+        <button id="btnVpUnlock" type="button" class="bg-rose-700 hover:bg-rose-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">دخول</button>
+        <div id="vpPinErr" class="hidden text-xs font-bold text-rose-600">الرمز غير صحيح</div>
+      </div>
+
+      <form id="vpForm" class="p-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اللجنة</label>
+            <select id="vpCommittee" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50">
+              <option value="">اختر اللجنة</option>
+              <option value="1">اللجنة 1</option>
+              <option value="2">اللجنة 2</option>
+              <option value="3">اللجنة 3</option>
+              <option value="4">اللجنة 4</option>
+              <option value="5">اللجنة 5</option>
+              <option value="6">اللجنة 6</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">المادة</label>
+            <input id="vpSubject" type="text" placeholder="اسم المادة" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">بحث واختيار الطالب (بالاسم أو رقم الجلوس)</label>
+          <input id="vpStudentSearch" type="text" list="vpStudentsDatalist" required placeholder="ابدأ بكتابة اسم الطالب أو رقم جلوسه..." class="w-full border-2 border-slate-300 focus:border-rose-600 rounded-xl px-3 py-2.5 text-sm font-bold outline-none" />
+          <datalist id="vpStudentsDatalist"></datalist>
+          <div id="vpStudentMeta" class="hidden mt-1.5 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">نوع المخالفة</label>
+          <select id="vpType" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+            <option value="">— اختر نوع المخالفة —</option>
+            <option value="حيازة أو استخدام جوال / ساعة ذكية">حيازة أو استخدام جوال / ساعة ذكية</option>
+            <option value="أوراق / ملخصات / براشيم أو كتابة على الطاولة أو اليد">أوراق / ملخصات / براشيم أو كتابة على الطاولة أو اليد</option>
+            <option value="محاولة نقل الإجابة أو تبادل الأوراق مع زميل">محاولة نقل الإجابة أو تبادل الأوراق مع زميل</option>
+            <option value="التحدث / التشويش أو عدم الالتزام بتعليمات الملاحظ">التحدث / التشويش أو عدم الالتزام بتعليمات الملاحظ</option>
+            <option value="مخالفة أخرى">مخالفة أخرى</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">الإجراء الأولي المتخذ</label>
+          <select id="vpAction" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-white">
+            <option value="تحرير محضر غش رسمي">تحرير محضر غش رسمي</option>
+            <option value="مصادرة الأداة وإكمال الاختبار">مصادرة الأداة وإكمال الاختبار</option>
+            <option value="استدعاء رئيس اللجنة">استدعاء رئيس اللجنة</option>
+            <option value="تنبيه وإكمال الاختبار">تنبيه وإكمال الاختبار</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">تصوير الدليل / ورقة المخالفة (كاميرا الجوال)</label>
+          <label class="flex items-center justify-center gap-2 w-full border-2 border-dashed border-rose-300 hover:border-rose-600 bg-rose-50/60 rounded-xl py-3 px-4 cursor-pointer text-sm font-bold text-rose-800 transition">
+            <span>التقاط صورة بالكاميرا أو اختيار ملف</span>
+            <input id="vpPhotoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+          <div id="vpPhotoPreviewWrap" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+            <img id="vpPhotoPreview" src="" alt="معاينة المرفق" class="w-full max-h-56 object-contain" />
+            <button id="btnVpRemovePhoto" type="button" class="absolute top-2 left-2 bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow">إزالة</button>
+          </div>
+          <div id="vpPhotoHint" class="text-[11px] text-slate-500 mt-1">تُضغط الصورة تلقائياً قبل الإرسال لتصل بسرعة على بيانات الجوال.</div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">وصف مختصر للحالة (اختياري)</label>
+          <textarea id="vpDetails" rows="2" placeholder="أي تفاصيل إضافية مفيدة للجنة الكونترول..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الملاحظ (راصد الحالة)</label>
+            <input id="vpProctor" type="text" required placeholder="الاسم الثلاثي" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الشاهد (اختياري)</label>
+            <input id="vpWitness" type="text" placeholder="إن وجد" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+          <input id="vpAck" type="checkbox" required class="mt-0.5 w-4 h-4 accent-rose-700" />
+          <span>أُقر بصحة ما ورد أعلاه وبأن الصورة المرفقة تمثل الحالة المضبوطة داخل اللجنة في وقتها الفعلي.</span>
+        </label>
+
+        <button id="btnVpSubmit" type="submit" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-extrabold py-3 rounded-xl text-sm shadow transition">رفع المحضر وحفظه في المنظومة</button>
+
+        <div id="vpPendingWrap" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs space-y-2">
+          <div class="font-bold text-amber-900">توجد <span id="vpPendingCount">0</span> بلاغات محفوظة مؤقتاً بانتظار الإنترنت.</div>
+          <button id="btnVpRetryPending" type="button" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-lg">إعادة إرسال البلاغات المحفوظة</button>
+        </div>
+
+        <div id="vpSuccessBox" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-xl p-4 text-center space-y-2.5">
+          <div class="text-sm font-extrabold text-emerald-800">تم رفع المحضر بنجاح وحفظه لدى الكونترول</div>
+          <div id="vpSuccessMeta" class="text-xs text-slate-600"></div>
+          <div class="flex flex-col sm:flex-row gap-2 justify-center">
+            <a id="vpNotifyWaBtn" href="#" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg">إبلاغ رئيس الكونترول عبر واتساب</a>
+            <button id="btnVpNewReport" type="button" class="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-4 py-2.5 rounded-lg">رصد حالة جديدة</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة QR بوابة الملاحظين -->
+  <div id="vpQrModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-4" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 text-center space-y-3 shadow-2xl">
+      <div class="text-base font-extrabold text-slate-900">رمز QR بوابة مخالفات اللجان</div>
+      <div id="vpQrLabel" class="text-xs font-bold text-rose-700"></div>
+      <img id="vpQrImage" src="" alt="QR Code" class="mx-auto w-56 h-56 border border-slate-200 rounded-xl p-2 bg-white" />
+      <div class="text-[11px] text-slate-500">اطبع هذا الرمز وضعه داخل ظرف اللجنة ليتمكن الملاحظ من رفعه بكاميرا الجوال فوراً.</div>
+      <div class="flex gap-2 justify-center">
+        <button id="btnPrintVpQr" type="button" class="bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold px-4 py-2 rounded-lg">طباعة</button>
+        <button id="btnCloseVpQr" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-4 py-2 rounded-lg">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة معاينة صورة الدليل -->
+  <div id="vpPhotoModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4" dir="rtl">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div id="vpPhotoModalTitle" class="text-sm font-extrabold text-slate-900">مرفق الدليل</div>
+        <button id="btnCloseVpPhotoModal" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-1 rounded-lg">إغلاق</button>
+      </div>
+      <img id="vpPhotoModalImg" src="" alt="صورة الدليل" class="w-full max-h-[65vh] object-contain rounded-xl border border-slate-200 bg-slate-50" />
+      <div class="text-center">
+        <a id="vpPhotoModalLink" href="#" target="_blank" rel="noopener" class="inline-block bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold px-4 py-2 rounded-lg">فتح في Google Drive</a>
       </div>
     </div>
   </div>
